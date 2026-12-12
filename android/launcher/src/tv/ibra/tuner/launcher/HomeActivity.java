@@ -757,7 +757,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             if (i < cards.size() - 1) lp.setMarginEnd(u(24));
             row.addView(cards.get(i), lp);
         }
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, u(spot != null ? 410 : 505));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, u(spot != null ? 445 : 505));
         rl.topMargin = u(6);
         row.setLayoutParams(rl);
         return row;
@@ -789,7 +789,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         clockV = dateV = hijriV = tempV = condV = null;
         wIconV = null;
         if (cfg.showClock) {
-            clockV = Ui.tv(this, cfg, "", k(124, 96), true);
+            clockV = Ui.tv(this, cfg, "", k(124, 86), true);
             clockV.setGravity(Gravity.CENTER);
             clockV.setTextDirection(View.TEXT_DIRECTION_LTR);
             c.addView(clockV);
