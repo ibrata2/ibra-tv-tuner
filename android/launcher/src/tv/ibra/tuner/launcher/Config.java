@@ -30,7 +30,7 @@ public final class Config {
     // ---- look
     public String lang = "ar";
     public String title = "IBRA TV HOME";
-    public String theme = "glass_black";       // glass_black | glass_white | red_black | purple_cinema | gold | custom
+    public String theme = "night_red";         // night_red (IBRA default) | glass_black | glass_white | red_black | purple_cinema | gold | custom
     public String background = "horizon";     // gradient | horizon | animated
     public int cardAlpha = 38;                 // glass fill opacity, 10..90 %
     public int iconSize = 1;                   // 0 small, 1 medium, 2 large
@@ -122,7 +122,7 @@ public final class Config {
      * Applying one changes only the look, never favourites, city or prayer settings.
      */
     public static final String[][] PRESETS = {
-            {"ibra", "classic", "round", "glass", "zoom", "banner", "system", "glass_black", "horizon", "1"},
+            {"ibra", "classic", "round", "glass", "zoom", "banner", "system", "night_red", "horizon", "1"},
             {"cinema", "cinema", "soft", "glass", "glow", "banner", "cairo", "purple_cinema", "gradient", "1"},
             {"luxury", "classic", "soft", "outline", "ring", "circle", "reemkufi", "gold", "horizon", "1"},
             {"simple", "minimal", "round", "solid", "zoom", "square", "tajawal", "slate", "gradient", "2"},

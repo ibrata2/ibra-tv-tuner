@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:IbraTvTuner.App"
         Title="IBRA TV Tuner" Width="1280" Height="820" MinWidth="980" MinHeight="640"
         Icon="pack://application:,,,/Assets/ibra-tv-tuner.ico"
-        Background="{StaticResource Bg}" Foreground="{StaticResource Text}" FontFamily="Segoe UI" FontSize="13.5"
+        Background="{DynamicResource WindowBg}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="13.5"
         FlowDirection="{Binding Flow, Source={x:Static local:Loc.I}}"
         WindowStartupLocation="CenterScreen">
     <Grid>
@@ -14,7 +14,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- navigation -->
-        <Border Grid.Column="0" Background="#0D1426" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="14,18">
+        <Border Grid.Column="0" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" Padding="14,18">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,18">
                     <Image Source="pack://application:,,,/Assets/ibra-tv-tuner.png" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -40,12 +40,16 @@
                 </RadioButton>
 
                 <StackPanel DockPanel.Dock="Bottom">
-                    <Button Click="Lang_Click" Content="{Binding [Language], Source={x:Static local:Loc.I}}" HorizontalAlignment="Stretch" Margin="0,0,0,10"/>
+                    <Button Click="Lang_Click" Content="{Binding [Language], Source={x:Static local:Loc.I}}" HorizontalAlignment="Stretch" Margin="0,0,0,6"/>
+                    <Button x:Name="ThemeBtn" Click="Theme_Click" HorizontalAlignment="Stretch" Margin="0,0,0,10"/>
                     <TextBlock Text="{Binding [Credit], Source={x:Static local:Loc.I}}" Style="{StaticResource Hint}" FontSize="11"/>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="11" FlowDirection="LeftToRight" Margin="0,2,0,0">
+                        <Hyperlink NavigateUri="https://ibraprogram.netlify.app/" RequestNavigate="Link_Navigate" Foreground="{DynamicResource Accent}">ibraprogram.netlify.app</Hyperlink>
+                    </TextBlock>
                     <TextBlock Style="{StaticResource Hint}" FontSize="11" FlowDirection="LeftToRight">
-                        <Hyperlink NavigateUri="https://t.me/ibraprogram" RequestNavigate="Link_Navigate" Foreground="{StaticResource Accent}">t.me/ibraprogram</Hyperlink>
+                        <Hyperlink NavigateUri="https://t.me/ibraprogram" RequestNavigate="Link_Navigate" Foreground="{DynamicResource Accent}">t.me/ibraprogram</Hyperlink>
                         ·
-                        <Hyperlink NavigateUri="https://www.tiktok.com/@ibraprogram" RequestNavigate="Link_Navigate" Foreground="{StaticResource Accent}">TikTok @ibraprogram</Hyperlink>
+                        <Hyperlink NavigateUri="https://www.tiktok.com/@ibraprogram" RequestNavigate="Link_Navigate" Foreground="{DynamicResource Accent}">TikTok @ibraprogram</Hyperlink>
                     </TextBlock>
                     <TextBlock x:Name="VersionText" Style="{StaticResource Hint}" FontSize="11" FlowDirection="LeftToRight"/>
                     <Button Click="Update_Click" Content="{Binding [CheckUpdates], Source={x:Static local:Loc.I}}" HorizontalAlignment="Stretch" Margin="0,8,0,0"/>
@@ -60,11 +64,11 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Border Background="#0F1830" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,10">
+            <Border Background="{DynamicResource Top}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="20,10">
                 <DockPanel>
-                    <TextBlock Text="{Binding [Target], Source={x:Static local:Loc.I}}" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="0,0,10,0"/>
+                    <TextBlock Text="{Binding [Target], Source={x:Static local:Loc.I}}" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="0,0,10,0"/>
                     <ComboBox x:Name="DeviceCombo" Width="380" Margin="0" SelectionChanged="DeviceCombo_SelectionChanged" DisplayMemberPath="Display"/>
-                    <TextBlock x:Name="PlatformText" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="{StaticResource Accent}"/>
+                    <TextBlock x:Name="PlatformText" VerticalAlignment="Center" Margin="14,0,0,0" Foreground="{DynamicResource Accent}"/>
                 </DockPanel>
             </Border>
             <ContentControl x:Name="PageHost" Grid.Row="1" Margin="0"/>

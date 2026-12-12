@@ -94,6 +94,18 @@ jobs:
           $bmp.Save("checks/smoke-screenshot.png")
           "main window title: $($p.MainWindowTitle)"
           Stop-Process -Id $p.Id -Force
+          # second look in the day (white + red) theme
+          $dir = Join-Path $env:LOCALAPPDATA "IbraTvTuner"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $f = Join-Path $dir "settings.json"
+          $j = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+          $j | Add-Member -NotePropertyName theme -NotePropertyValue "light" -Force
+          $j | ConvertTo-Json | Set-Content $f
+          $p = Start-Process -FilePath publish/IbraTvTuner.exe -PassThru
+          Start-Sleep -Seconds 10
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("checks/smoke-screenshot-light.png")
+          Stop-Process -Id $p.Id -Force
       - name: Package portable zip
         shell: pwsh
         run: |

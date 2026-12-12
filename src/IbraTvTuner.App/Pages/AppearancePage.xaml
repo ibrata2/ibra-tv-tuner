@@ -7,7 +7,7 @@
             <TextBlock Style="{StaticResource H1}" Text="{Binding [NavAppearance], Source={x:Static local:Loc.I}}"/>
 
             <!-- restore old look: always visible at the top -->
-            <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Warn}">
+            <Border Style="{StaticResource Card}" BorderBrush="{DynamicResource Warn}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" x:Name="RestoreBtn" Style="{StaticResource DangerBtn}" FontWeight="SemiBold" FontSize="14.5"
                             Click="RestoreOld_Click" Content="{Binding [RestoreOld], Source={x:Static local:Loc.I}}" VerticalAlignment="Center"/>
@@ -66,17 +66,17 @@
                         </DockPanel>
                         <Label Content="{Binding [Background], Source={x:Static local:Loc.I}}" Margin="0,8,0,0"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBox x:Name="Bg1Box" Width="100" Text="#0B1220" FlowDirection="LeftToRight" TextChanged="Any_Changed"/>
-                            <TextBox x:Name="Bg2Box" Width="100" Text="#14324A" FlowDirection="LeftToRight" TextChanged="Any_Changed"/>
+                            <TextBox x:Name="Bg1Box" Width="100" Text="#000000" FlowDirection="LeftToRight" TextChanged="Any_Changed"/>
+                            <TextBox x:Name="Bg2Box" Width="100" Text="#2A0508" FlowDirection="LeftToRight" TextChanged="Any_Changed"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <StackPanel>
                                 <Label Content="{Binding [Accent], Source={x:Static local:Loc.I}}"/>
-                                <TextBox x:Name="AccentBox" Width="100" Text="#38BDF8" FlowDirection="LeftToRight" TextChanged="Any_Changed"/>
+                                <TextBox x:Name="AccentBox" Width="100" Text="#EF4444" FlowDirection="LeftToRight" TextChanged="Any_Changed"/>
                             </StackPanel>
                             <StackPanel>
                                 <Label Content="{Binding [TextColor], Source={x:Static local:Loc.I}}"/>
-                                <TextBox x:Name="TextColorBox" Width="100" Text="#F1F5F9" FlowDirection="LeftToRight" TextChanged="Any_Changed"/>
+                                <TextBox x:Name="TextColorBox" Width="100" Text="#F4F4F5" FlowDirection="LeftToRight" TextChanged="Any_Changed"/>
                             </StackPanel>
                         </StackPanel>
                         <Label Content="{Binding [Presets], Source={x:Static local:Loc.I}}"/>
@@ -125,7 +125,7 @@
             <!-- steps -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock x:Name="TargetText" Foreground="{StaticResource Accent}" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="TargetText" Foreground="{DynamicResource Accent}" Margin="0,0,0,8"/>
                     <WrapPanel>
                         <Button Style="{StaticResource Primary}" Click="Install_Click" Content="{Binding [Step1], Source={x:Static local:Loc.I}}"/>
                         <Button Style="{StaticResource Primary}" Click="Push_Click" Content="{Binding [Step2], Source={x:Static local:Loc.I}}"/>

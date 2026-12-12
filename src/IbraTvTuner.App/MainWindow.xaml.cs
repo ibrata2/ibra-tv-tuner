@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        UpdateThemeButton();
         VersionText.Text = "v" + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.1.0");
         AppState.I.DevicesChanged += ReloadDevices;
         AppState.I.CurrentChanged += UpdatePlatform;
@@ -104,7 +105,19 @@ public partial class MainWindow : Window
         AppState.I.Settings.Language = Loc.I.Lang;
         AppState.I.Settings.Save();
         foreach (var p in _pages.Values.OfType<IPage>()) p.OnLanguageChanged();
+        UpdateThemeButton();
     }
+
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        Theme.Apply(!Theme.IsDark);
+        AppState.I.Settings.Theme = Theme.IsDark ? "dark" : "light";
+        AppState.I.Settings.Save();
+        UpdateThemeButton();
+    }
+
+    private void UpdateThemeButton() =>
+        ThemeBtn.Content = Loc.T(Theme.IsDark ? "ThemeToLight" : "ThemeToDark");
 
     private void Link_Navigate(object sender, RequestNavigateEventArgs e)
     {

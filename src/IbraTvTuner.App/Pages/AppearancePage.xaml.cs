@@ -17,6 +17,10 @@ public partial class AppearancePage : UserControl, IPage
 
     private static readonly (string Name, string B1, string B2, string Acc, string Txt)[] Presets =
     {
+        ("IBRA Night", "#000000", "#2A0508", "#EF4444", "#F4F4F5"),
+        ("IBRA Day", "#F8F8FA", "#E0E0E6", "#DC2626", "#18181B"),
+        ("Crimson", "#A30F1F", "#1C0408", "#FFFFFF", "#FFF1F2"),
+        ("Scarlet", "#E11D2E", "#AD1220", "#FFFFFF", "#FFFFFF"),
         ("Glass", "#0B1220", "#14324A", "#38BDF8", "#F1F5F9"),
         ("Gold", "#0A0A0A", "#2A2213", "#D4AF37", "#F5EBD0"),
         ("Night", "#000000", "#111111", "#FFFFFF", "#E5E5E5"),

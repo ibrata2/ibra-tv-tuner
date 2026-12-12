@@ -44,9 +44,11 @@ public sealed class Loc : INotifyPropertyChanged
         ["NavChanges"] = ("التغييرات والاسترجاع", "Changes & restore"),
         ["NavCompat"] = ("التوافق", "Compatibility"),
         ["Language"] = ("English", "العربية"),
+        ["ThemeToLight"] = ("☀  الوضع الفاتح", "☀  Light mode"),
+        ["ThemeToDark"] = ("🌙  الوضع الليلي", "🌙  Night mode"),
         ["Target"] = ("الجهاز المستهدف:", "Target device:"),
         ["NoDevice"] = ("لا يوجد جهاز محدد", "No device selected"),
-        ["Credit"] = ("تصميم وتطوير إبراهيم الخزرجي", "Designed & developed by Ibrahim Al-Khazraji"),
+        ["Credit"] = ("برمجة وتطوير ابراهيم الخزرجي", "Developed by Ibrahim Al-Khazraji"),
 
         // devices
         ["AddDevice"] = ("إضافة جهاز", "Add device"),

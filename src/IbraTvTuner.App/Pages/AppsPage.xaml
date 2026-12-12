@@ -27,7 +27,7 @@
                     <Label Content="{Binding [Search], Source={x:Static local:Loc.I}}"/>
                     <TextBox x:Name="SearchBox" Width="200" FlowDirection="LeftToRight" TextChanged="Filter_Changed"/>
                 </StackPanel>
-                <TextBlock x:Name="CountText" VerticalAlignment="Bottom" Margin="8,0,0,12" Foreground="{StaticResource Muted}"/>
+                <TextBlock x:Name="CountText" VerticalAlignment="Bottom" Margin="8,0,0,12" Foreground="{DynamicResource Muted}"/>
             </WrapPanel>
         </Border>
 
@@ -50,7 +50,7 @@
 
         <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,12">
             <StackPanel>
-                <TextBlock x:Name="TargetText" Foreground="{StaticResource Accent}" Margin="0,0,0,8"/>
+                <TextBlock x:Name="TargetText" Foreground="{DynamicResource Accent}" Margin="0,0,0,8"/>
                 <WrapPanel>
                     <Button Style="{StaticResource Primary}" Click="Disable_Click" Content="{Binding [DisableSelected], Source={x:Static local:Loc.I}}"/>
                     <Button Click="Enable_Click" Content="{Binding [EnableSelected], Source={x:Static local:Loc.I}}"/>

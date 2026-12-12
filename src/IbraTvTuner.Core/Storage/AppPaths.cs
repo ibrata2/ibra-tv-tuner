@@ -62,6 +62,8 @@ public sealed class AppSettings
 {
     public string? AdbPath { get; set; }
     public string Language { get; set; } = "ar";
+    /// <summary>"dark" = black + red, "light" = white + red.</summary>
+    public string Theme { get; set; } = "dark";
     public bool AcceptedPlatformToolsTerms { get; set; }
     /// <summary>Check the GitHub release for a newer version at start-up (at most twice a day).</summary>
     public bool AutoUpdate { get; set; } = true;

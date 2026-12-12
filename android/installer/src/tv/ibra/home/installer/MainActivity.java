@@ -30,17 +30,31 @@ import java.util.List;
 /**
  * IBRA TV HOME installer (phone app). Connects to the TV over Wi-Fi with ADB (port 5555),
  * installs the IBRA TV HOME launcher it carries inside, makes it the Home app, and can bring the
- * original Home back. Arabic, black & gold.
+ * original Home back. Arabic, IBRA glass style: black + red (night) or white + red (day).
  */
 public class MainActivity extends Activity {
 
-    static final int GOLD = Color.parseColor("#C9A84C");
-    static final int GOLD_SOFT = Color.parseColor("#33C9A84C");
-    static final int BG1 = Color.parseColor("#0A0A0A");
-    static final int BG2 = Color.parseColor("#1C1608");
-    static final int TEXT = Color.parseColor("#F5F0E1");
-    static final int OK = Color.parseColor("#7BD88F");
-    static final int BAD = Color.parseColor("#FF7A7A");
+    // IBRA colours — set by applyMode(): night = black + red, day = white + red.
+    private boolean dark = true;
+    private int RED, RED_SOFT, RED_FILL, BG1, BG2, TEXT, HINT, GLASS, FIELD, CHOICE, OK, BAD, ON_RED;
+
+    private void applyMode(boolean night) {
+        dark = night;
+        ON_RED = Color.WHITE;
+        if (night) {
+            RED = Color.parseColor("#FF3344");   RED_SOFT = 0x40E60012; RED_FILL = 0x33E60012;
+            BG1 = Color.parseColor("#0B0B0D");   BG2 = Color.parseColor("#2A0508");
+            TEXT = Color.parseColor("#F5F5F5");  HINT = 0x88F5F5F5;
+            GLASS = 0x1FFFFFFF; FIELD = 0x26FFFFFF; CHOICE = 0x14FFFFFF;
+            OK = Color.parseColor("#4ADE80");    BAD = Color.parseColor("#FF7A7A");
+        } else {
+            RED = Color.parseColor("#E60012");   RED_SOFT = 0x40E60012; RED_FILL = 0x1FE60012;
+            BG1 = Color.parseColor("#FFFFFF");   BG2 = Color.parseColor("#FCE4E7");
+            TEXT = Color.parseColor("#17171A");  HINT = 0x8817171A;
+            GLASS = 0xCCFFFFFF; FIELD = 0xFFFFFFFF; CHOICE = 0xB3FFFFFF;
+            OK = Color.parseColor("#16A34A");    BAD = Color.parseColor("#DC2626");
+        }
+    }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
@@ -65,7 +79,7 @@ public class MainActivity extends Activity {
     };
     /** {theme id, label, colour 1, colour 2, accent} — "" = the edition's own colours. */
     static final String[][] THEMES = {
-            {"", "ألوان النسخة", "#333333", "#111111", "#C9A84C"},
+            {"", "ألوان النسخة", "#333333", "#111111", "#E60012"},
             {"white_red", "أبيض وأحمر خفيف", "#F8F8FA", "#E0E0E6", "#DC2626"},
             {"night_red", "أسود وأحمر خفيف", "#000000", "#0E0E12", "#EF4444"},
             {"crimson", "أحمر كثير وأسود", "#A30F1F", "#1C0408", "#FFFFFF"},
@@ -90,8 +104,11 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("tvs", MODE_PRIVATE);
+        applyMode(prefs.getBoolean("ui_dark", true));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 21) getWindow().setStatusBarColor(BG1);
+        if (Build.VERSION.SDK_INT >= 23)
+            getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -102,8 +119,14 @@ public class MainActivity extends Activity {
         col.setPadding(dp(18), dp(22), dp(18), dp(28));
         scroll.addView(col);
 
-        TextView title = text("IBRA TV HOME", 34, true);
-        title.setTextColor(GOLD);
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(84), dp(84));
+        llp.gravity = Gravity.CENTER_HORIZONTAL;
+        llp.bottomMargin = dp(6);
+        col.addView(logo, llp);
+        TextView title = text("IBRA TV HOME", 32, true);
+        title.setTextColor(RED);
         title.setGravity(Gravity.CENTER);
         title.setLetterSpacing(0.1f);
         col.addView(title);
@@ -111,6 +134,28 @@ public class MainActivity extends Activity {
         sub.setGravity(Gravity.CENTER);
         sub.setAlpha(0.8f);
         col.addView(sub);
+        TextView mode = text(dark ? "☀  الوضع الفاتح" : "🌙  الوضع الليلي", 13, true);
+        mode.setTextColor(RED);
+        mode.setGravity(Gravity.CENTER);
+        mode.setPadding(dp(16), dp(7), dp(16), dp(7));
+        GradientDrawable mg = new GradientDrawable();
+        mg.setCornerRadius(dp(20));
+        mg.setColor(RED_FILL);
+        mg.setStroke(dp(1), RED_SOFT);
+        mode.setBackground(mg);
+        mode.setClickable(true);
+        mode.setFocusable(true);
+        mode.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (busy) return;
+                prefs.edit().putBoolean("ui_dark", !dark).apply();
+                recreate();
+            }
+        });
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+        mlp.gravity = Gravity.CENTER_HORIZONTAL;
+        mlp.topMargin = dp(10);
+        col.addView(mode, mlp);
 
         updateBox = new LinearLayout(this);
         updateBox.setOrientation(LinearLayout.VERTICAL);
@@ -170,7 +215,7 @@ public class MainActivity extends Activity {
             ce.addView(r, lp(dp(8)));
         }
         TextView th = text("الألوان (زجاجي)", 15, true);
-        th.setTextColor(GOLD);
+        th.setTextColor(RED);
         th.setPadding(0, dp(14), 0, dp(2));
         ce.addView(th);
         for (int i = 0; i < THEMES.length; i += 3) {
@@ -219,7 +264,7 @@ public class MainActivity extends Activity {
         credit.setPadding(0, dp(22), 0, 0);
         col.addView(credit);
         TextView tg = text("t.me/ibraprogram", 13, true);
-        tg.setTextColor(GOLD);
+        tg.setTextColor(RED);
         tg.setGravity(Gravity.CENTER);
         tg.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -353,8 +398,8 @@ public class MainActivity extends Activity {
     private GradientDrawable choiceBg(boolean on) {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(14));
-        g.setColor(on ? 0x33C9A84C : 0x14FFFFFF);
-        g.setStroke(dp(on ? 2 : 1), on ? GOLD : GOLD_SOFT);
+        g.setColor(on ? RED_FILL : CHOICE);
+        g.setStroke(dp(on ? 2 : 1), on ? RED : RED_SOFT);
         return g;
     }
 
@@ -381,11 +426,11 @@ public class MainActivity extends Activity {
         c.setPadding(dp(16), dp(14), dp(16), dp(16));
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(18));
-        g.setColor(0x1AFFFFFF);
-        g.setStroke(dp(1), GOLD_SOFT);
+        g.setColor(GLASS);
+        g.setStroke(dp(1), RED_SOFT);
         c.setBackground(g);
         TextView h = text(heading, 17, true);
-        h.setTextColor(GOLD);
+        h.setTextColor(RED);
         h.setPadding(0, 0, 0, dp(8));
         c.addView(h);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -397,7 +442,7 @@ public class MainActivity extends Activity {
     private EditText input(String hint, int type) {
         EditText e = new EditText(this);
         e.setHint(hint);
-        e.setHintTextColor(0x88F5F0E1);
+        e.setHintTextColor(HINT);
         e.setTextColor(TEXT);
         e.setInputType(type);
         e.setSingleLine(true);
@@ -405,8 +450,8 @@ public class MainActivity extends Activity {
         e.setPadding(dp(12), dp(10), dp(12), dp(10));
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(12));
-        g.setColor(0x26FFFFFF);
-        g.setStroke(dp(1), GOLD_SOFT);
+        g.setColor(FIELD);
+        g.setStroke(dp(1), RED_SOFT);
         e.setBackground(g);
         return e;
     }
@@ -417,11 +462,11 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(15);
         b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setTextColor(primary ? BG1 : GOLD);
+        b.setTextColor(primary ? ON_RED : RED);
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(14));
-        g.setColor(primary ? GOLD : 0x00000000);
-        g.setStroke(dp(primary ? 0 : 2), GOLD);
+        g.setColor(primary ? Color.parseColor("#E60012") : 0x00000000);
+        g.setStroke(dp(primary ? 0 : 2), RED);
         b.setBackground(g);
         b.setPadding(dp(12), dp(12), dp(12), dp(12));
         return b;

@@ -10,7 +10,7 @@
         </Grid.RowDefinitions>
         <TextBlock Style="{StaticResource H1}" Text="{Binding [NavChanges], Source={x:Static local:Loc.I}}"/>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" BorderBrush="{StaticResource Warn}">
+        <Border Grid.Row="1" Style="{StaticResource Card}" BorderBrush="{DynamicResource Warn}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource DangerBtn}" FontWeight="SemiBold" VerticalAlignment="Center"
                         Click="RestoreOld_Click" Content="{Binding [RestoreOld], Source={x:Static local:Loc.I}}"/>

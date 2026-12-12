@@ -9,6 +9,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         Loc.I.Lang = AppState.I.Settings.Language;
+        Theme.Apply(AppState.I.Settings.Theme != "light");
         DispatcherUnhandledException += OnUnhandled;
         base.OnStartup(e);
     }
