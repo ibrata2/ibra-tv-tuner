@@ -162,6 +162,19 @@ public final class TvInstaller {
         return true;
     }
 
+    /**
+     * Sends launcher settings (edition, colours…) to IBRA TV HOME on the TV. Only the keys sent change.
+     * {@code json} is built by the app from fixed choices, never typed text.
+     */
+    public boolean applyConfig(String json) throws IOException {
+        String b64 = AdbClient.Base64.encode(json.getBytes("UTF-8"));
+        if (!b64.matches("^[A-Za-z0-9+/=]+$")) return false;
+        String r = adb.shell("am broadcast -n " + RECEIVER + " -a tv.ibra.tuner.APPLY_CONFIG --es cfg " + b64 + " --es open home");
+        boolean ok = r.contains("result=1");
+        log.step(ok, ok ? "انطبقت النسخة والألوان على التلفزيون" : "الواجهة ما استلمت الإعدادات");
+        return ok;
+    }
+
     /** Makes IBRA TV HOME the default Home and verifies it. Returns true when verified. */
     public boolean setAsHome(boolean disableStockIfNeeded) throws IOException {
         if (sdk > 0 && sdk < 24) {

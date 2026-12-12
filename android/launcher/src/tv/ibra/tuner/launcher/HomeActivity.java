@@ -76,6 +76,9 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
 
     private BroadcastReceiver pkgReceiver;
     private View startFocus;
+    // audience strip + kids character
+    private Spot spot;
+    private Mascot mascot;
 
     /** The system gives focus to the first focusable view (the Wi-Fi icon) when the window gains focus; take it back. */
     @Override
@@ -137,7 +140,9 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         resumed = false;
         h.removeCallbacks(tick);
         h.removeCallbacks(rotate);
+        h.removeCallbacks(secTick);
         if (bg != null) bg.stop();
+        if (mascot != null) mascot.stop();
         super.onPause();
     }
 
@@ -147,7 +152,8 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
     public void onSharedPreferenceChanged(SharedPreferences p, String key) {
         if (!resumed) return;                                          // onResume rebuilds anyway
         if (System.currentTimeMillis() - selfSaveAt < 1500) return;   // our own save
-        h.post(new Runnable() { @Override public void run() { if (!isFinishing()) build(); } });
+        // rebuild, then fetch whatever the new settings need (a new edition brings new categories)
+        h.post(new Runnable() { @Override public void run() { if (!isFinishing()) { build(); refresh(false); } } });
     }
 
     private void save() {
@@ -172,8 +178,32 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         @Override public void run() {
             updateClock();
             updatePrayer();
+            if (spot != null && !spot.ticksEverySecond()) spot.update();
             h.postDelayed(this, 10000);
         }
+    };
+
+    /** The prayer countdown in the top strip counts seconds. */
+    private final Runnable secTick = new Runnable() {
+        @Override public void run() {
+            if (spot == null || !spot.ticksEverySecond()) return;
+            spot.update();
+            h.postDelayed(this, 1000 - System.currentTimeMillis() % 1000 + 5);
+        }
+    };
+
+    private final Spot.Host spotHost = new Spot.Host() {
+        @Override public void openCategory(String cat) {
+            if (!cfg.contentCats.contains(cat) || contentBody == null) return;
+            cfg.contentCat = cat;
+            save();
+            heroIndex = 0;
+            loadContent(true);
+            refresh(false);
+            View d = getWindow().getDecorView().findViewWithTag("drop");
+            if (d != null) d.requestFocus();
+        }
+        @Override public void openPrayer() { prayerDialog(); }
     };
 
     private final Runnable rotate = new Runnable() {
@@ -208,6 +238,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
                     @Override public void run() {
                         if (isFinishing()) return;
                         if (f) updateWeather();
+                        if (spot != null && (f || !cs.isEmpty())) spot.fill();
                         if (cs.contains(cfg.contentCat) || (f && "football".equals(cfg.contentCat))) loadContent(false);
                         if (force && !f && cs.isEmpty())
                             Toast.makeText(HomeActivity.this, s("ما وصلت معلومات جديدة، تأكد من الإنترنت", "Nothing new — check the internet"), Toast.LENGTH_SHORT).show();
@@ -260,6 +291,13 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         else { if (side != null) frame.addView(side); frame.addView(main, new LinearLayout.LayoutParams(0, -1, 1)); }
 
         main.addView(topBar());
+        spot = null;
+        if (cfg.showSpot && !cinema) {
+            spot = new Spot(this, cfg, spotHost);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, u(112));
+            sl.bottomMargin = u(16);
+            main.addView(spot.build(), sl);
+        }
         if (cinema) buildCinema(main);
         else if (minimal) buildMinimal(main);
         else {
@@ -275,8 +313,18 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             if (cfg.showAllApps) main.addView(allAppsButton());
         }
 
+        if (mascot != null) mascot.stop();
+        mascot = null;
+        if ("kids".equals(cfg.audience)) {
+            mascot = new Mascot(this, cfg);
+            root.addView(mascot, Dlg.match());
+        }
+
         setContentView(root);
         bg.start();
+        if (mascot != null) mascot.start();
+        h.removeCallbacks(secTick);
+        if (spot != null && spot.ticksEverySecond()) h.post(secTick);
         updateClock();
         updateWeather();
         updatePrayer();
@@ -705,7 +753,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             if (i < cards.size() - 1) lp.setMarginEnd(u(24));
             row.addView(cards.get(i), lp);
         }
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, u(505));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, u(spot != null ? 410 : 505));
         rl.topMargin = u(6);
         row.setLayoutParams(rl);
         return row;
@@ -852,7 +900,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.addView(Ui.tv(this, cfg, s("مواقيت الصلاة", "Prayer times"), 31, true));
-        TextView m = Ui.tv(this, cfg, s("المذهب الجعفري", "Ja'fari") + " · " + cfg.city, 20, false);
+        TextView m = Ui.tv(this, cfg, methodShort() + " · " + cfg.city, 20, false);
         m.setTextColor(Ui.muted(cfg));
         m.setPadding(0, u(4), 0, 0);
         titles.addView(m);
@@ -897,7 +945,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         Prayer.Next n = Prayer.next(now, cfg.lat, cfg.lon, tz, cfg.prayerMethod, cfg.prayerOffsets, cfg.prayerCombined);
         int nowMin = today.get(Calendar.HOUR_OF_DAY) * 60 + today.get(Calendar.MINUTE);
         if (n != null) {
-            nextNameV.setText(Prayer.name(n.index, ar, cfg.prayerCombined));
+            nextNameV.setText(Prayer.name(n.index, ar, cfg.prayerCombined, cfg.shiaSchool()));
             Calendar at = Calendar.getInstance(tz);
             at.setTimeInMillis(n.atMillis);
             nextTimeV.setText(Prayer.hhmm(at.get(Calendar.HOUR_OF_DAY) * 60 + at.get(Calendar.MINUTE)));
@@ -916,7 +964,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             ImageView ck = Ui.icon(this, "i_check", Ui.muted(cfg), 22);
             ck.setAlpha(passed ? 1f : 0f);
             r.addView(ck, new LinearLayout.LayoutParams(u(22), u(22)));
-            TextView name = Ui.tv(this, cfg, Prayer.name(idx, ar, cfg.prayerCombined), 25, isNext);
+            TextView name = Ui.tv(this, cfg, Prayer.name(idx, ar, cfg.prayerCombined, cfg.shiaSchool()), 25, isNext);
             name.setPadding(u(12), 0, u(12), 0);
             TextView time = Ui.tv(this, cfg, Prayer.hhmm(t[idx]), 25, isNext);
             time.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -925,6 +973,16 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
             r.addView(time);
             prayerRows.addView(r);
+        }
+    }
+
+    private String methodShort() {
+        switch (cfg.prayerMethod) {
+            case Prayer.TEHRAN: return s("جعفري · طهران", "Ja'fari · Tehran");
+            case Prayer.MWL: return s("رابطة العالم الإسلامي", "Muslim World League");
+            case Prayer.EGYPT: return s("الهيئة المصرية", "Egyptian Authority");
+            case Prayer.UMMALQURA: return s("أم القرى", "Umm al-Qura");
+            default: return s("المذهب الجعفري", "Ja'fari");
         }
     }
 
@@ -946,7 +1004,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         int[] order = {Prayer.FAJR, Prayer.SUNRISE, Prayer.DHUHR, Prayer.ASR, Prayer.SUNSET, Prayer.MAGHRIB, Prayer.ISHA, Prayer.MIDNIGHT};
         List<String> labels = new ArrayList<String>(), trail = new ArrayList<String>(), icons = new ArrayList<String>();
         for (int i : order) {
-            labels.add(Prayer.name(i, ar, false));
+            labels.add(Prayer.name(i, ar, false, cfg.shiaSchool()));
             trail.add(Prayer.hhmm(t[i]));
             icons.add(i == Prayer.SUNRISE || i == Prayer.SUNSET ? "w_sun" : i == Prayer.MIDNIGHT ? "w_moon" : "i_mosque");
         }

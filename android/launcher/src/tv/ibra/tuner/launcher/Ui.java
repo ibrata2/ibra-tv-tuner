@@ -102,6 +102,7 @@ public final class Ui {
         if ("clear".equals(cfg.surface)) return 0x00000000;
         if ("outline".equals(cfg.surface)) return alpha(cfg.light() ? Color.WHITE : p[0], 0.18f);
         if ("solid".equals(cfg.surface)) return alpha(cfg.light() ? Color.WHITE : mix(p[1], Color.WHITE, 0.08f), 0.97f);
+        if (cfg.whiteGlass()) return alpha(Color.WHITE, Math.min(0.9f, cfg.cardAlpha / 100f * 0.62f));
         int base = cfg.light() ? Color.WHITE : mix(p[1], Color.WHITE, 0.10f);
         return alpha(base, cfg.cardAlpha / 100f * (cfg.light() ? 1.2f : 1f));
     }
@@ -110,6 +111,7 @@ public final class Ui {
         if ("clear".equals(cfg.surface)) return 0x00000000;
         if ("outline".equals(cfg.surface)) return alpha(cfg.palette()[2], 0.75f);
         if ("solid".equals(cfg.surface)) return cfg.light() ? alpha(Color.BLACK, 0.08f) : alpha(Color.WHITE, 0.07f);
+        if (cfg.whiteGlass()) return alpha(Color.WHITE, 0.45f);
         return cfg.light() ? alpha(Color.WHITE, 0.85f) : alpha(Color.WHITE, 0.14f);
     }
 

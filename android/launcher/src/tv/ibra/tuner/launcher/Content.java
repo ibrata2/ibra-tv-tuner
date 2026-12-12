@@ -25,6 +25,7 @@ import java.util.TimeZone;
  *   movies / trending      : TMDB when the user saved a key once in settings, otherwise iTunes top movies (no key)
  *   favorites / continue   : stored on this TV
  *   football               : ESPN scoreboards via {@link Feeds}
+ *   arabic / egyptian / turkish / kids : TMDB discover when a key is saved, otherwise TVmaze schedules of the region
  */
 public final class Content {
 
@@ -69,6 +70,10 @@ public final class Content {
         if ("favorites".equals(cat)) return ar ? "المفضلة" : "Favorites";
         if ("continue".equals(cat)) return ar ? "متابعة المشاهدة" : "Continue watching";
         if ("football".equals(cat)) return ar ? "مباريات اليوم" : "Today's matches";
+        if ("arabic".equals(cat)) return ar ? "المسلسلات العربية" : "Arabic series";
+        if ("egyptian".equals(cat)) return ar ? "المسلسلات المصرية" : "Egyptian series";
+        if ("turkish".equals(cat)) return ar ? "المسلسلات التركية" : "Turkish series";
+        if ("kids".equals(cat)) return ar ? "عالم الأطفال" : "Kids";
         return cat;
     }
 
@@ -81,6 +86,8 @@ public final class Content {
         if ("favorites".equals(cat)) return "i_star";
         if ("continue".equals(cat)) return "i_history";
         if ("football".equals(cat)) return "i_ball";
+        if ("arabic".equals(cat) || "egyptian".equals(cat) || "turkish".equals(cat)) return "i_series";
+        if ("kids".equals(cat)) return "i_anime";
         return "i_movie";
     }
 
@@ -115,7 +122,8 @@ public final class Content {
 
     static String sourceKey(Context c, String cat) {
         Config cfg = Config.load(c);
-        return ("movies".equals(cat) || "trending".equals(cat)) ? (cfg.tmdbKey.isEmpty() ? "free" : "tmdb") : "free";
+        boolean keyed = "movies".equals(cat) || "trending".equals(cat) || REGIONAL.contains(cat);
+        return keyed ? (cfg.tmdbKey.isEmpty() ? "free" : "tmdb") : "free";
     }
 
     static boolean stale(Context c, String cat) {
@@ -163,6 +171,16 @@ public final class Content {
                 List<Item> m = cfg.tmdbKey.isEmpty() ? itunesMovies() : tmdb(cfg.tmdbKey, "/movie/now_playing", cfg.arabic());
                 if (!m.isEmpty()) { store(c, "movies", m); changed.add("movies"); }
             } catch (Exception e) { android.util.Log.w("IBRA", "movies: " + e); }
+        }
+        boolean wantRegional = false, staleRegional = false;
+        for (String r : REGIONAL) if (cfg.contentCats.contains(r)) { wantRegional = true; staleRegional |= stale(c, r); }
+        if (wantRegional && (force || staleRegional)) {
+            try {
+                Map<String, List<Item>> got = cfg.tmdbKey.isEmpty() ? regionalTvmaze(tz, cfg.arabic()) : regionalTmdb(cfg.tmdbKey, cfg.arabic());
+                for (Map.Entry<String, List<Item>> e : got.entrySet()) {
+                    if (!e.getValue().isEmpty()) { store(c, e.getKey(), e.getValue()); changed.add(e.getKey()); }
+                }
+            } catch (Exception e) { android.util.Log.w("IBRA", "regional: " + e); }
         }
         if (wantTrending && !cfg.tmdbKey.isEmpty() && (force || stale(c, "trending"))) {
             try {
@@ -360,7 +378,7 @@ public final class Content {
 
     static List<Item> tmdb(String key, String path, boolean ar) throws Exception {
         String lang = ar ? "ar" : "en-US";
-        String url = "https://api.themoviedb.org/3" + path + "?language=" + lang;
+        String url = "https://api.themoviedb.org/3" + path + (path.contains("?") ? "&" : "?") + "language=" + lang;
         Map<String, String> h = null;
         if (key.length() > 40) {                         // v4 read access token
             h = new HashMap<String, String>();
@@ -392,6 +410,122 @@ public final class Content {
             out.add(it);
         }
         return out;
+    }
+
+    // ------------------------------------------------------------------ Arabic, Egyptian, Turkish and kids' series
+
+    static final List<String> REGIONAL = java.util.Arrays.asList("arabic", "egyptian", "turkish", "kids");
+
+    static Map<String, List<Item>> regionalTmdb(String key, boolean ar) throws Exception {
+        java.util.Calendar since = java.util.Calendar.getInstance();
+        since.add(java.util.Calendar.YEAR, -2);
+        String from = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(since.getTime());
+        String base = "/discover/tv?sort_by=popularity.desc&include_adult=false&first_air_date.gte=" + from;
+        Map<String, List<Item>> out = new LinkedHashMap<String, List<Item>>();
+        out.put("arabic", safe(key, base + "&with_original_language=ar&with_origin_country=" + Feeds.enc("SA|AE|KW|SY|LB|IQ|JO|QA|BH|OM|MA|TN|DZ"), ar));
+        out.put("egyptian", safe(key, base + "&with_origin_country=EG", ar));
+        out.put("turkish", safe(key, base + "&with_origin_country=TR&with_original_language=tr", ar));
+        out.put("kids", safe(key, "/discover/tv?sort_by=popularity.desc&include_adult=false&with_genres=10762", ar));
+        return out;
+    }
+
+    private static List<Item> safe(String key, String path, boolean ar) {
+        try { return limit(tmdb(key, path, ar), 30); } catch (Exception e) { return new ArrayList<Item>(); }
+    }
+
+    /** Without a key: today's and yesterday's TVmaze schedules of the region, split by language and channel country. */
+    static Map<String, List<Item>> regionalTvmaze(TimeZone tz, boolean ar) throws Exception {
+        String today = Feeds.today("yyyy-MM-dd", tz);
+        java.util.Calendar y = java.util.Calendar.getInstance(tz);
+        y.add(java.util.Calendar.DAY_OF_MONTH, -1);
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+        f.setTimeZone(tz);
+        String yesterday = f.format(y.getTime());
+        List<String> urls = new ArrayList<String>();
+        for (String cc : new String[]{"EG", "TR", "AE", "SA", "KW", "LB", "SY", "IQ", "JO", "QA"}) {
+            urls.add("https://api.tvmaze.com/schedule?country=" + cc + "&date=" + today);
+            if ("EG".equals(cc) || "TR".equals(cc)) urls.add("https://api.tvmaze.com/schedule?country=" + cc + "&date=" + yesterday);
+        }
+        urls.add("https://api.tvmaze.com/schedule/web?date=" + today);
+        urls.add("https://api.tvmaze.com/schedule/web?date=" + yesterday);
+        urls.add("https://api.tvmaze.com/schedule?country=US&date=" + today);
+        Map<String, Map<String, Item>> buckets = new LinkedHashMap<String, Map<String, Item>>();
+        for (String k : REGIONAL) buckets.put(k, new LinkedHashMap<String, Item>());
+        boolean any = false;
+        for (String u : urls) {
+            JSONArray a;
+            try { a = new JSONArray(Feeds.http(u)); any = true; } catch (Exception e) { continue; }
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject ep = a.optJSONObject(i);
+                if (ep == null) continue;
+                JSONObject emb = ep.optJSONObject("_embedded");
+                JSONObject show = emb != null ? emb.optJSONObject("show") : ep.optJSONObject("show");
+                if (show == null) continue;
+                String cat = regionalCat(show);
+                if (cat == null) continue;
+                String id = "tvmaze:" + show.optInt("id");
+                Map<String, Item> b = buckets.get(cat);
+                if (b.containsKey(id)) continue;
+                b.put(id, tvItem(ep, show, ar));
+            }
+        }
+        if (!any) throw new Exception("tvmaze unreachable");
+        Map<String, List<Item>> out = new LinkedHashMap<String, List<Item>>();
+        for (Map.Entry<String, Map<String, Item>> e : buckets.entrySet()) {
+            List<Item> l = new ArrayList<Item>(e.getValue().values());
+            Collections.sort(l, new Comparator<Item>() {   // titles with posters first
+                @Override public int compare(Item x, Item z) { return (x.poster.isEmpty() ? 1 : 0) - (z.poster.isEmpty() ? 1 : 0); }
+            });
+            out.put(e.getKey(), limit(l, 30));
+        }
+        return out;
+    }
+
+    /** arabic | egyptian | turkish | kids, or null when the show is none of them. */
+    static String regionalCat(JSONObject show) {
+        String lang = show.optString("language", "");
+        JSONObject ch = show.optJSONObject("network");
+        if (ch == null) ch = show.optJSONObject("webChannel");
+        JSONObject country = ch == null ? null : ch.optJSONObject("country");
+        String cc = country == null ? "" : country.optString("code", "");
+        String type = show.optString("type", "");
+        JSONArray g = show.optJSONArray("genres");
+        boolean children = false;
+        for (int i = 0; g != null && i < g.length(); i++) if ("Children".equals(g.optString(i))) children = true;
+        if (children || ("Animation".equals(type) && g != null && g.toString().contains("Family"))) return "kids";
+        if (PROGRAMME_TYPES.contains(type)) return null;   // talk shows, news… are not series
+        if ("Turkish".equals(lang) || ("TR".equals(cc) && !"Arabic".equals(lang))) return "turkish";
+        if ("Arabic".equals(lang) || (!cc.isEmpty() && ARAB.contains(cc) && (lang.isEmpty() || "Arabic".equals(lang)))) {
+            return "EG".equals(cc) ? "egyptian" : "arabic";
+        }
+        return null;
+    }
+
+    static final Set<String> ARAB = new HashSet<String>(java.util.Arrays.asList(
+            "EG", "AE", "SA", "KW", "LB", "SY", "IQ", "JO", "QA", "BH", "OM", "MA", "TN", "DZ", "LY", "PS", "YE", "SD"));
+
+    static Item tvItem(JSONObject ep, JSONObject show, boolean ar) {
+        Item it = new Item();
+        it.id = "tvmaze:" + show.optInt("id");
+        it.title = show.optString("name", "");
+        JSONObject img = show.optJSONObject("image");
+        it.poster = img == null ? "" : img.optString("original", img.optString("medium", ""));
+        it.backdrop = it.poster;
+        it.overview = stripHtml(show.optString("summary", ""));
+        String prem = show.optString("premiered", "");
+        it.year = prem.length() >= 4 ? prem.substring(0, 4) : "";
+        JSONObject r = show.optJSONObject("rating");
+        it.rating = r == null ? 0 : r.optDouble("average", 0);
+        if (Double.isNaN(it.rating)) it.rating = 0;
+        JSONObject ch = show.optJSONObject("network");
+        if (ch == null) ch = show.optJSONObject("webChannel");
+        String channel = ch == null ? "" : ch.optString("name", "");
+        String time = ep.optString("airtime", "");
+        int sn = ep.optInt("season", 0), n = ep.optInt("number", 0);
+        it.subtitle = (channel.isEmpty() ? "" : channel + " · ") + (time.isEmpty() ? "" : time + " · ") + (ar ? "م" + sn + " ح" + n : "S" + sn + " E" + n);
+        it.isNew = n == 1 || isRecent(prem, System.currentTimeMillis(), 45);
+        it.kind = "series";
+        return it;
     }
 
     // ------------------------------------------------------------------ iTunes (no key)
@@ -442,7 +576,10 @@ public final class Content {
             it.title = m.home + "  " + ("pre".equals(m.state) ? "×" : m.homeScore + " - " + m.awayScore) + "  " + m.away;
             String when = "pre".equals(m.state) ? Feeds.time(m.kickoff, tz)
                     : "in".equals(m.state) ? (ar ? "● مباشر " : "● LIVE ") + m.detail : (ar ? "انتهت" : "FT");
-            it.subtitle = m.league + " · " + when;
+            String ch = Feeds.channel(m.league);
+            it.subtitle = m.league + " · " + when + (ch.isEmpty() || !"pre".equals(m.state) && !"in".equals(m.state) ? "" : " · 📺 " + ch);
+            it.overview = ch;
+            it.year = "pre".equals(m.state) ? Feeds.time(m.kickoff, tz) : "in".equals(m.state) ? (ar ? "مباشر" : "LIVE") : (ar ? "انتهت" : "FT");
             it.isNew = "in".equals(m.state);
             out.add(it);
         }

@@ -45,6 +45,9 @@ public final class Config {
     public String iconStyle = "banner";        // banner | circle | square | colorful
     public String font = "system";             // system | cairo | tajawal | almarai | reemkufi
     public String preset = "ibra";             // last preset applied (display only)
+    // ---- who the home screen is for (changes the top strip, cards, categories and default colours)
+    public String audience = "general";        // general | shia | sunni | sports | girls | kids
+    public boolean showSpot = true;            // the strip under the top bar (matches / prayer countdown / series / kids)
     // ---- updates
     public String updateMode = "auto";         // auto | notify | off
     // custom colours (theme "custom", or sent by the Windows app)
@@ -80,13 +83,16 @@ public final class Config {
     // ---- prayer
     public int prayerMethod = Prayer.JAFARI;
     public boolean prayerCombined = false;
+    public boolean asrHanafi = false;
     public final int[] prayerOffsets = new int[Prayer.COUNT];
     public String prayerAlert = "off";         // off | tone | adhan
     public int hijriOffset = 0;
 
     // ---- content centre
-    public static final String[] ALL_CATS = {"series", "movies", "trending", "anime", "tv", "favorites", "continue", "football"};
-    public final List<String> contentCats = new ArrayList<String>(Arrays.asList(ALL_CATS));
+    public static final String[] ALL_CATS = {"series", "movies", "trending", "anime", "tv", "favorites", "continue", "football",
+            "arabic", "egyptian", "turkish", "kids"};
+    public static final String[] GENERAL_CATS = {"series", "movies", "trending", "anime", "tv", "favorites", "continue", "football"};
+    public final List<String> contentCats = new ArrayList<String>(Arrays.asList(GENERAL_CATS));
     public String contentCat = "series";
     public String tmdbKey = "";
     public boolean previewMode = false;
@@ -101,7 +107,9 @@ public final class Config {
     // ------------------------------------------------------------------ theme colours
 
     public static final String[] THEMES = {"glass_black", "glass_white", "red_black", "purple_cinema", "gold",
-            "ocean", "emerald", "rose", "sunset", "amoled", "slate", "cream"};
+            "ocean", "emerald", "rose", "sunset", "amoled", "slate", "cream",
+            "white_red", "night_red", "crimson", "scarlet", "candy", "mint"};
+    public static final String[] AUDIENCES = {"general", "shia", "sunni", "sports", "girls", "kids"};
     public static final String[] LAYOUTS = {"classic", "cinema", "minimal"};
     public static final String[] CORNERS = {"round", "soft", "sharp", "pill"};
     public static final String[] SURFACES = {"glass", "solid", "outline", "clear"};
@@ -126,7 +134,62 @@ public final class Config {
             {"sunset", "classic", "pill", "solid", "glow", "colorful", "reemkufi", "sunset", "gradient", "1"},
             {"rose", "cinema", "round", "glass", "glow", "circle", "tajawal", "rose", "animated", "1"},
             {"paper", "minimal", "soft", "solid", "ring", "square", "almarai", "cream", "gradient", "2"},
+            {"red_day", "classic", "round", "glass", "zoom", "banner", "cairo", "white_red", "gradient", "1"},
+            {"red_night", "classic", "round", "glass", "glow", "banner", "cairo", "night_red", "horizon", "1"},
+            {"crimson", "classic", "soft", "glass", "ring", "banner", "tajawal", "crimson", "horizon", "1"},
+            {"scarlet", "classic", "pill", "glass", "ring", "circle", "tajawal", "scarlet", "gradient", "1"},
+            {"kids", "classic", "pill", "glass", "lift", "banner", "cairo", "candy", "animated", "2"},
+            {"faith", "classic", "soft", "glass", "zoom", "circle", "reemkufi", "mint", "gradient", "1"},
     };
+
+    /**
+     * Who the home screen is for. Sets the top strip, the cards, the entertainment categories, the prayer school and a
+     * default look; favourites, folders and city stay. Keys sent after "applyAudience" in the same message override it.
+     */
+    public void applyAudience(String a) {
+        if (!Arrays.asList(AUDIENCES).contains(a)) return;
+        audience = a;
+        showSpot = true;
+        List<String> cats;
+        String preset;
+        if ("shia".equals(a) || "sunni".equals(a)) {
+            boolean sh = "shia".equals(a);
+            if (sh && !Prayer.shia(prayerMethod)) prayerMethod = Prayer.JAFARI;
+            if (!sh && Prayer.shia(prayerMethod)) prayerMethod = Prayer.MWL;
+            if (!sh) prayerCombined = false;
+            if (sh) asrHanafi = false;
+            showPrayer = true;
+            setOrder(cardsOrder, "prayer", "content", "weather");
+            cats = Arrays.asList("arabic", "series", "tv", "football", "favorites", "continue");
+            preset = sh ? "red_night" : "faith";
+        } else if ("sports".equals(a)) {
+            setOrder(cardsOrder, "content", "weather", "prayer");
+            cats = Arrays.asList("football", "series", "movies", "trending", "favorites", "continue");
+            preset = "red_night";
+        } else if ("girls".equals(a)) {
+            setOrder(cardsOrder, "content", "weather", "prayer");
+            cats = Arrays.asList("turkish", "egyptian", "arabic", "series", "movies", "favorites", "continue");
+            preset = "rose";
+        } else if ("kids".equals(a)) {
+            showPrayer = false;
+            setOrder(cardsOrder, "content", "weather", "prayer");
+            cats = Arrays.asList("kids", "anime", "favorites");
+            preset = "kids";
+        } else {
+            setOrder(cardsOrder, "weather", "content", "prayer");
+            cats = Arrays.asList(GENERAL_CATS);
+            preset = "ibra";
+        }
+        showContent = true;
+        contentCats.clear();
+        contentCats.addAll(cats);
+        contentCat = cats.get(0);
+        for (String[] p : PRESETS) if (p[0].equals(preset)) applyPreset(p);
+    }
+
+    private static void setOrder(List<String> l, String... keys) { l.clear(); l.addAll(Arrays.asList(keys)); }
+
+    public boolean shiaSchool() { return Prayer.shia(prayerMethod); }
 
     public void applyPreset(String[] p) {
         preset = p[0]; layout = p[1]; corners = p[2]; surface = p[3]; focusStyle = p[4]; iconStyle = p[5];
@@ -146,11 +209,20 @@ public final class Config {
         if ("amoled".equals(theme)) return new int[]{0xFF000000, 0xFF000000, 0xFF0EA5E9, 0xFFF5F5F5, 0xFF0369A1};
         if ("slate".equals(theme)) return new int[]{0xFF0B1220, 0xFF1E293B, 0xFF94A3B8, 0xFFF1F5F9, 0xFF64748B};
         if ("cream".equals(theme)) return new int[]{0xFFF7F1E8, 0xFFE6D6BF, 0xFFB45309, 0xFF1C1917, 0xFFF59E0B};
+        if ("white_red".equals(theme)) return new int[]{0xFFF8F8FA, 0xFFE0E0E6, 0xFFDC2626, 0xFF18181B, 0xFFFCA5A5};
+        if ("night_red".equals(theme)) return new int[]{0xFF000000, 0xFF0E0E12, 0xFFEF4444, 0xFFF4F4F5, 0xFF7F1D1D};
+        if ("crimson".equals(theme)) return new int[]{0xFFA30F1F, 0xFF1C0408, 0xFFFFFFFF, 0xFFFFF1F2, 0xFFFF4D5E};
+        if ("scarlet".equals(theme)) return new int[]{0xFFE11D2E, 0xFFAD1220, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFE4E6};
+        if ("candy".equals(theme)) return new int[]{0xFF4338CA, 0xFFBE185D, 0xFFFDE047, 0xFFFFFFFF, 0xFF22D3EE};
+        if ("mint".equals(theme)) return new int[]{0xFFF0FDF4, 0xFFCDEFDD, 0xFF047857, 0xFF052E1C, 0xFF6EE7B7};
         if ("custom".equals(theme)) return new int[]{bg1, bg2, accent, text, accent};
         return new int[]{0xFF06070D, 0xFF111A36, 0xFF8B5CF6, 0xFFF1F5F9, 0xFF7C3AED};   // glass_black (default)
     }
 
-    public boolean light() { return "glass_white".equals(theme) || "cream".equals(theme); }
+    public boolean light() { return "glass_white".equals(theme) || "cream".equals(theme) || "white_red".equals(theme) || "mint".equals(theme); }
+
+    /** Coloured themes whose glass cards are tinted white instead of dark (red with a little white). */
+    public boolean whiteGlass() { return "scarlet".equals(theme) || "candy".equals(theme); }
 
     // ------------------------------------------------------------------ parsing
 
@@ -194,6 +266,10 @@ public final class Config {
 
     /** Applies only the keys present in {@code o}. Every value is validated and clamped. */
     public Config apply(JSONObject o) {
+        // applied first, so every other key in the same message (theme, preset…) can override its defaults
+        if (o.has("applyAudience")) applyAudience(o.optString("applyAudience"));
+        if (o.has("audience") && Arrays.asList(AUDIENCES).contains(o.optString("audience"))) audience = o.optString("audience");
+        if (o.has("showSpot")) showSpot = o.optBoolean("showSpot", true);
         if (o.has("lang")) lang = "en".equals(o.optString("lang")) ? "en" : "ar";
         if (o.has("title")) { String t = clip(o.optString("title"), 40); if (!t.isEmpty()) title = t; }
         if (o.has("theme")) {
@@ -274,7 +350,8 @@ public final class Config {
             if (z.matches("^[A-Za-z_]+(/[A-Za-z_+\\-0-9]+){0,2}$")) tz = z;
         }
 
-        if (o.has("prayerMethod")) prayerMethod = o.optInt("prayerMethod", 0) == Prayer.TEHRAN ? Prayer.TEHRAN : Prayer.JAFARI;
+        if (o.has("prayerMethod")) prayerMethod = Prayer.validMethod(o.optInt("prayerMethod", 0));
+        if (o.has("asrHanafi")) asrHanafi = o.optBoolean("asrHanafi", false);
         if (o.has("prayerCombined")) prayerCombined = o.optBoolean("prayerCombined", false);
         if (o.has("prayerOffsets")) {
             JSONArray a = o.optJSONArray("prayerOffsets");
@@ -319,6 +396,8 @@ public final class Config {
             o.put("font", font);
             o.put("preset", preset);
             o.put("updateMode", updateMode);
+            o.put("audience", audience);
+            o.put("showSpot", showSpot);
             o.put("background1", hex(bg1));
             o.put("background2", hex(bg2));
             o.put("accent", hex(accent));
@@ -350,6 +429,7 @@ public final class Config {
             o.put("tz", tz);
             o.put("prayerMethod", prayerMethod);
             o.put("prayerCombined", prayerCombined);
+            o.put("asrHanafi", asrHanafi);
             JSONArray off = new JSONArray();
             for (int v : prayerOffsets) off.put(v);
             o.put("prayerOffsets", off);
@@ -380,10 +460,13 @@ public final class Config {
     public static Config load(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         Config c = parse(p.getString(KEY_JSON, "{}"));
-        return c != null ? c : new Config();
+        if (c == null) c = new Config();
+        Prayer.asrFactor = c.asrHanafi ? 2 : 1;
+        return c;
     }
 
     public void save(Context ctx) {
+        Prayer.asrFactor = asrHanafi ? 2 : 1;
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_JSON, toJson()).apply();
     }
 

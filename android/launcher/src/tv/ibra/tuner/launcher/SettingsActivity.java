@@ -99,6 +99,12 @@ public class SettingsActivity extends Activity {
         String[] themes = themeNames();
         int ti = Arrays.asList(Config.THEMES).indexOf(cfg.theme);
 
+        section(s("لمن الواجهة؟", "Who is it for?"));
+        row("audience", "i_home", s("النسخة", "Edition"), audienceNames()[Math.max(0, Arrays.asList(Config.AUDIENCES).indexOf(cfg.audience))],
+                new Runnable() { public void run() { audience(); } });
+        row("spot", "i_star", s("الشريط العلوي", "Top strip"), cfg.showSpot ? spotName() : s("مخفي", "hidden"),
+                new Runnable() { public void run() { cfg.showSpot = !cfg.showSpot; changed(); } });
+
         section(s("الستايل والشكل", "Style & shape"));
         row("preset", "i_star", s("ستايل جاهز", "Ready-made style"), presetName(cfg.preset), new Runnable() { public void run() { preset(); } });
         row("layout", "i_home", s("تخطيط الواجهة", "Layout"), opt(Config.LAYOUTS, layoutNames(), cfg.layout), new Runnable() { public void run() { pickOpt("layout"); } });
@@ -128,7 +134,9 @@ public class SettingsActivity extends Activity {
 
         section(s("الصلاة", "Prayer"));
         row("prayer", "i_mosque", s("طريقة الحساب", "Calculation"), methodName(cfg.prayerMethod), new Runnable() { public void run() { method(); } });
-        row("pdisplay", "i_mosque", s("طريقة العرض", "Display"), cfg.prayerCombined ? s("الظهرين والعشاءين", "Combined") : s("خمسة أوقات", "Five times"),
+        if (!cfg.shiaSchool()) row("asr", "i_mosque", s("وقت العصر", "Asr"), cfg.asrHanafi ? s("الحنفي", "Hanafi") : s("الجمهور (الشافعي والمالكي والحنبلي)", "Standard (Shafi'i, Maliki, Hanbali)"),
+                new Runnable() { public void run() { cfg.asrHanafi = !cfg.asrHanafi; changed(); PrayerAlarm.schedule(SettingsActivity.this); } });
+        if (cfg.shiaSchool()) row("pdisplay", "i_mosque", s("طريقة العرض", "Display"), cfg.prayerCombined ? s("الظهرين والعشاءين", "Combined") : s("خمسة أوقات", "Five times"),
                 new Runnable() { public void run() { cfg.prayerCombined = !cfg.prayerCombined; changed(); PrayerAlarm.schedule(SettingsActivity.this); } });
         row("poffsets", "i_edit", s("ضبط الدقائق يدوياً", "Manual minute offsets"), offsetsSummary(), new Runnable() { public void run() { offsets(); } });
         row("palert", "i_history", s("التنبيه والأذان", "Alert & adhan"), alertName(cfg.prayerAlert), new Runnable() { public void run() { alert(); } });
@@ -188,7 +196,10 @@ public class SettingsActivity extends Activity {
         return new String[]{s("أسود زجاجي", "Black glass"), s("أبيض زجاجي", "White glass"), s("أحمر وأسود", "Red & black"),
                 s("بنفسجي سينمائي", "Cinema purple"), s("ذهبي IBRA", "IBRA gold"), s("أزرق محيطي", "Ocean blue"),
                 s("أخضر زمردي", "Emerald green"), s("وردي", "Rose"), s("برتقالي غروب", "Sunset orange"),
-                s("أسود نقي (AMOLED)", "Pure black (AMOLED)"), s("رمادي هادئ", "Calm slate"), s("بيج فاتح", "Light cream")};
+                s("أسود نقي (AMOLED)", "Pure black (AMOLED)"), s("رمادي هادئ", "Calm slate"), s("بيج فاتح", "Light cream"),
+                s("أبيض وأحمر خفيف (نهاري)", "White, a touch of red (day)"), s("أسود وأحمر خفيف (ليلي)", "Black, a touch of red (night)"),
+                s("أحمر كثير وأسود قليل", "Mostly red, a little black"), s("أحمر كثير وأبيض قليل", "Mostly red, a little white"),
+                s("ألوان الأطفال", "Kids' colours"), s("أخضر نعناعي فاتح", "Light mint green")};
     }
 
     private String bgName(String b) {
@@ -206,8 +217,39 @@ public class SettingsActivity extends Activity {
     }
 
     private String methodName(int m) {
-        return m == Prayer.TEHRAN ? s("معهد الجيوفيزياء – طهران", "Geophysics Institute, Tehran")
-                : s("جعفري – معهد ليوة، قم", "Ja'fari – Leva Institute, Qum");
+        switch (m) {
+            case Prayer.TEHRAN: return s("جعفري – معهد الجيوفيزياء، طهران", "Ja'fari – Geophysics Institute, Tehran");
+            case Prayer.MWL: return s("سنّي – رابطة العالم الإسلامي", "Sunni – Muslim World League");
+            case Prayer.EGYPT: return s("سنّي – الهيئة المصرية العامة للمساحة", "Sunni – Egyptian General Authority");
+            case Prayer.UMMALQURA: return s("سنّي – أم القرى (مكة)", "Sunni – Umm al-Qura (Makkah)");
+            default: return s("جعفري – معهد ليوة، قم", "Ja'fari – Leva Institute, Qum");
+        }
+    }
+
+    private String[] audienceNames() {
+        return new String[]{s("عامة — للكل", "General — everyone"), s("شيعي — مواقيت جعفرية وعدّاد الصلاة", "Shia — Ja'fari times & prayer countdown"),
+                s("سنّي — مواقيت أهل السنة وعدّاد الصلاة", "Sunni — Sunni times & prayer countdown"), s("رياضة — مواعيد المباريات وقنواتها", "Sports — matches & channels"),
+                s("بنات — مسلسلات عربي ومصري وتركي", "Girls — Arabic, Egyptian & Turkish series"), s("أطفال — كارتون وشخصية تتحرك", "Kids — cartoons & a moving buddy")};
+    }
+
+    private String spotName() {
+        String k = Spot.kind(cfg);
+        if ("prayer".equals(k)) return s("عدّاد الصلاة القادمة", "next prayer countdown");
+        if ("series".equals(k)) return s("مسلسلات الليلة", "tonight's series");
+        if ("kids".equals(k)) return s("ترحيب وكارتون اليوم", "greeting & cartoons");
+        return s("مباريات اليوم", "today's matches");
+    }
+
+    private void audience() {
+        Dlg.choose(this, cfg, s("اختار النسخة (تغيّر الشريط العلوي والبطاقات والأقسام والألوان؛ المفضلة والمدينة تبقى)",
+                        "Pick an edition (changes the top strip, cards, categories and colours; favourites and city stay)"),
+                audienceNames(), null, null, Arrays.asList(Config.AUDIENCES).indexOf(cfg.audience), new Dlg.Pick() {
+                    public void on(int i) {
+                        cfg.applyAudience(Config.AUDIENCES[i]);
+                        changed();
+                        PrayerAlarm.schedule(SettingsActivity.this);
+                    }
+                });
     }
 
     private String alertName(String a) {
@@ -258,7 +300,10 @@ public class SettingsActivity extends Activity {
         return new String[]{s("IBRA الزجاجي", "IBRA glass"), s("سينما الليل", "Night cinema"), s("ذهبي فاخر", "Luxury gold"),
                 s("بسيط وواضح (للكبار)", "Simple & clear (seniors)"), s("مترو ملوّن", "Colourful metro"), s("نيون ألعاب", "Gaming neon"),
                 s("أبيض هادئ", "Calm white"), s("محيط", "Ocean"), s("زمردي", "Emerald"), s("غروب", "Sunset"),
-                s("وردي ناعم", "Soft rose"), s("ورقي فاتح", "Light paper")};
+                s("وردي ناعم", "Soft rose"), s("ورقي فاتح", "Light paper"),
+                s("أبيض وأحمر — نهاري", "White & red — day"), s("أسود وأحمر — ليلي", "Black & red — night"),
+                s("أحمر وأسود قليل", "Red, a little black"), s("أحمر وأبيض قليل", "Red, a little white"),
+                s("الأطفال", "Kids"), s("إيماني فاتح", "Light faith")};
     }
 
     private String[] presetHints() {
@@ -267,7 +312,10 @@ public class SettingsActivity extends Activity {
                 s("ساعة كبيرة · أيقونات كبيرة · بدون زحمة", "huge clock · big icons · no clutter"), s("بلاطات حادة بألوان التطبيقات", "sharp tiles in app colours"),
                 s("حواف حادة · توهج · خلفية متحركة", "sharp · glow · animated"), s("فاتح · زجاج · دائري", "light · glass · round"),
                 s("سينمائي · كبسولات · أزرق", "cinema · capsules · blue"), s("بسيط · أخضر · توهج", "minimal · green · glow"),
-                s("كبسولات صلبة · برتقالي", "solid capsules · orange"), s("سينمائي · وردي", "cinema · pink"), s("بسيط · فاتح دافئ", "minimal · warm light")};
+                s("كبسولات صلبة · برتقالي", "solid capsules · orange"), s("سينمائي · وردي", "cinema · pink"), s("بسيط · فاتح دافئ", "minimal · warm light"),
+                s("زجاج أبيض · تحديد أحمر · خط القاهرة", "white glass · red focus · Cairo"), s("أسود نقي · توهج أحمر", "pure black · red glow"),
+                s("خلفية حمراء غامقة · إطار أبيض", "deep red · white ring"), s("أحمر فاتح · زجاج أبيض · كبسولات", "bright red · white glass · capsules"),
+                s("ملوّن · أيقونات كبيرة · خلفية متحركة", "colourful · big icons · animated"), s("أخضر فاتح · ريم كوفي", "light green · Reem Kufi")};
     }
 
     private String presetName(String id) {
@@ -562,11 +610,14 @@ public class SettingsActivity extends Activity {
     // ------------------------------------------------------------------ prayer
 
     private void method() {
-        Dlg.choose(this, cfg, s("طريقة الحساب (جعفري)", "Calculation (Ja'fari)"),
-                new String[]{methodName(Prayer.JAFARI), methodName(Prayer.TEHRAN)}, null,
-                new String[]{s("فجر 16° · مغرب 4° · عشاء 14°", "Fajr 16° · Maghrib 4° · Isha 14°"), s("فجر 17.7° · مغرب 4.5° · عشاء 14°", "Fajr 17.7° · Maghrib 4.5° · Isha 14°")},
+        Dlg.choose(this, cfg, s("طريقة حساب المواقيت", "Prayer time calculation"),
+                new String[]{methodName(Prayer.JAFARI), methodName(Prayer.TEHRAN), methodName(Prayer.MWL), methodName(Prayer.EGYPT), methodName(Prayer.UMMALQURA)}, null,
+                new String[]{s("صبح 16° · مغرب 4° · عشاء 14°", "Fajr 16° · Maghrib 4° · Isha 14°"), s("صبح 17.7° · مغرب 4.5° · عشاء 14°", "Fajr 17.7° · Maghrib 4.5° · Isha 14°"),
+                        s("فجر 18° · المغرب عند الغروب · عشاء 17°", "Fajr 18° · Maghrib at sunset · Isha 17°"),
+                        s("فجر 19.5° · المغرب عند الغروب · عشاء 17.5°", "Fajr 19.5° · Maghrib at sunset · Isha 17.5°"),
+                        s("فجر 18.5° · العشاء بعد المغرب بـ 90 دقيقة", "Fajr 18.5° · Isha 90 min after Maghrib")},
                 cfg.prayerMethod, new Dlg.Pick() {
-                    public void on(int i) { cfg.prayerMethod = i; changed(); PrayerAlarm.schedule(SettingsActivity.this); }
+                    public void on(int i) { cfg.prayerMethod = i; if (!Prayer.shia(i)) cfg.prayerCombined = false; changed(); PrayerAlarm.schedule(SettingsActivity.this); }
                 });
     }
 
@@ -574,7 +625,7 @@ public class SettingsActivity extends Activity {
         final int[] idx = {Prayer.FAJR, Prayer.SUNRISE, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA};
         String[] names = new String[idx.length + 1];
         String[] trail = new String[idx.length + 1];
-        for (int i = 0; i < idx.length; i++) { names[i] = Prayer.name(idx[i], ar, false); trail[i] = signed(cfg.prayerOffsets[idx[i]]) + s(" د", " min"); }
+        for (int i = 0; i < idx.length; i++) { names[i] = Prayer.name(idx[i], ar, false, cfg.shiaSchool()); trail[i] = signed(cfg.prayerOffsets[idx[i]]) + s(" د", " min"); }
         names[idx.length] = s("تصفير الكل", "Reset all");
         trail[idx.length] = null;
         Dlg.choose(this, cfg, s("ضبط الدقائق (حسب مرجعك أو تقويم مدينتك)", "Minute offsets (to match your local calendar)"), names, null, trail, -1, new Dlg.Pick() {
@@ -583,7 +634,7 @@ public class SettingsActivity extends Activity {
                 final int p = idx[i];
                 final String[] vals = new String[21];
                 for (int k = 0; k < 21; k++) vals[k] = signed(k - 10) + s(" دقيقة", " min");
-                Dlg.choose(SettingsActivity.this, cfg, Prayer.name(p, ar, false), vals, null, null, cfg.prayerOffsets[p] + 10, new Dlg.Pick() {
+                Dlg.choose(SettingsActivity.this, cfg, Prayer.name(p, ar, false, cfg.shiaSchool()), vals, null, null, cfg.prayerOffsets[p] + 10, new Dlg.Pick() {
                     public void on(int k) { cfg.prayerOffsets[p] = k - 10; changed(); PrayerAlarm.schedule(SettingsActivity.this); offsets(); }
                 });
             }

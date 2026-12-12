@@ -135,7 +135,7 @@ public final class Feeds {
                 }
             } catch (Exception ignored) { }
         }
-        boolean wantFootball = cfg.showContent && cfg.contentCats.contains("football");
+        boolean wantFootball = (cfg.showContent && cfg.contentCats.contains("football")) || Spot.wantsMatches(cfg);
         if (wantFootball && (force || stale(c, "football", FOOTBALL_TTL))) {
             JSONArray all = new JSONArray();
             String date = today("yyyyMMdd", TimeZone.getTimeZone(cfg.tz));
@@ -302,6 +302,19 @@ public final class Feeds {
             } catch (Exception ignored) { }
         }
         return out;
+    }
+
+    /**
+     * Where a league is usually shown in Iraq and the Arab region (rights holders as of the 2025-26 season:
+     * beIN SPORTS for the big European leagues, the Champions/Europa League and the World Cup; Thmanyah for the
+     * Saudi Pro League). Shown as "usually on", because rights change.
+     */
+    public static String channel(String league) {
+        String l = league == null ? "" : league.toLowerCase(Locale.US);
+        if (l.contains("saudi")) return "ثمانية";
+        if (l.contains("premier") || l.contains("laliga") || l.contains("la liga") || l.contains("serie a") || l.contains("bundesliga")
+                || l.contains("ligue 1") || l.contains("champions") || l.contains("europa") || l.contains("world cup")) return "beIN SPORTS";
+        return "";
     }
 
     static String time(Date d, TimeZone tz) {

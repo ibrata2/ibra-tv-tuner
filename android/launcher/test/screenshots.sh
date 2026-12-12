@@ -26,9 +26,23 @@ cfg '{"contentCat":"anime"}';                         shot 02-home-anime 20
 cfg '{"contentCat":"football"}';                      shot 04-home-football 15
 cfg '{"contentCat":"series"}'; sleep 3
 n=10
-for p in ibra cinema luxury simple metro neon calm ocean emerald sunset rose paper; do
+for p in ibra cinema luxury simple metro neon calm ocean emerald sunset rose paper red_day red_night crimson scarlet kids faith; do
   cfg "{\"applyPreset\":\"$p\"}"; n=$((n+1)); shot "$n-style-$p" 9
 done
+# editions (who the home screen is for): top strip, cards, categories and colours change
+cfg '{"applyAudience":"sports"}' home;                shot 50-edition-sports 30
+cfg '{"applyAudience":"shia"}' home;                  shot 51-edition-shia 25
+cfg '{"applyAudience":"sunni"}' home;                 shot 52-edition-sunni 12
+cfg '{"applyAudience":"girls"}' home;                 shot 53-edition-girls 40
+cfg '{"applyAudience":"kids"}' home;                  shot 54-edition-kids 30
+shot 54b-edition-kids-buddy 2; shot 54c-edition-kids-buddy 2
+cfg '{"applyAudience":"shia","theme":"white_red"}' home;    shot 55-shia-white-red 10
+cfg '{"applyAudience":"sports","theme":"crimson"}' home;    shot 56-sports-crimson 10
+cfg '{"applyAudience":"girls","theme":"scarlet"}' home;     shot 57-girls-scarlet 10
+cfg '{"applyAudience":"general"}' home;               shot 58-edition-general 12
+cfg '{}' settings;                                    shot 59-settings-edition 6
+key KEYCODE_DPAD_CENTER;                              shot 59b-settings-edition-dialog 4
+key KEYCODE_BACK; key KEYCODE_BACK
 cfg '{"applyPreset":"cinema","lang":"en"}';           shot 30-cinema-english 8
 cfg '{"applyPreset":"metro","lang":"ar"}' apps;      shot 31-all-apps-metro 6
 key KEYCODE_BACK

@@ -48,7 +48,38 @@ public class MainActivity extends Activity {
     private LinearLayout found, logBox;
     private TextView status;
     private CheckBox disableStock;
-    private Button btnInstall, btnRestore, btnRemove, btnScan;
+    private Button btnInstall, btnRestore, btnRemove, btnScan, btnApply;
+    // edition + colours chosen on the phone (sent to the TV after installing, or with "apply only")
+    private String audience, theme;
+    private boolean chosen;
+    private final java.util.List<View[]> audienceViews = new java.util.ArrayList<View[]>();
+    private final java.util.List<View[]> themeViews = new java.util.ArrayList<View[]>();
+
+    static final String[][] AUDIENCES = {
+            {"general", "🏠", "عامة", "للكل: مباريات فوق، طقس، صلاة ومسلسلات"},
+            {"shia", "🕌", "شيعي", "عدّاد «باقي على صلاة الصبح» ومواقيت جعفرية ومناسبات"},
+            {"sunni", "🕋", "سنّي", "عدّاد صلاة الفجر ومواقيت أهل السنة ومناسبات"},
+            {"sports", "⚽", "رياضة", "مواعيد مباريات اليوم وقنوات عرضها"},
+            {"girls", "🌸", "بنات", "مسلسلات عربي ومصري وتركي ومواعيدها"},
+            {"kids", "🧸", "أطفال", "كارتون وشخصية «نونو» تتحرك بالشاشة"},
+    };
+    /** {theme id, label, colour 1, colour 2, accent} — "" = the edition's own colours. */
+    static final String[][] THEMES = {
+            {"", "ألوان النسخة", "#333333", "#111111", "#C9A84C"},
+            {"white_red", "أبيض وأحمر خفيف", "#F8F8FA", "#E0E0E6", "#DC2626"},
+            {"night_red", "أسود وأحمر خفيف", "#000000", "#0E0E12", "#EF4444"},
+            {"crimson", "أحمر كثير وأسود", "#A30F1F", "#1C0408", "#FFFFFF"},
+            {"scarlet", "أحمر كثير وأبيض", "#E11D2E", "#AD1220", "#FFFFFF"},
+            {"glass_black", "أسود زجاجي", "#06070D", "#111A36", "#8B5CF6"},
+            {"gold", "ذهبي", "#0A0A0A", "#1C1608", "#C9A84C"},
+            {"emerald", "أخضر زمردي", "#03100C", "#0B3B2E", "#34D399"},
+            {"mint", "أخضر فاتح", "#F0FDF4", "#CDEFDD", "#047857"},
+            {"rose", "وردي", "#14050C", "#4A1530", "#F472B6"},
+            {"ocean", "أزرق", "#02111F", "#0B4F6C", "#38BDF8"},
+            {"candy", "ألوان الأطفال", "#4338CA", "#BE185D", "#FDE047"},
+            {"glass_white", "أبيض زجاجي", "#E8ECF4", "#C4CEE3", "#6D28D9"},
+            {"purple_cinema", "بنفسجي سينما", "#0A0620", "#2B1259", "#A78BFA"},
+    };
     private volatile boolean busy;
 
     private int dp(float v) {
@@ -120,8 +151,45 @@ public class MainActivity extends Activity {
         found.setOrientation(LinearLayout.VERTICAL);
         c2.addView(found);
 
-        // 3 — actions
-        LinearLayout c3 = card(col, "٣. ثبّت");
+        // 3 — edition and colours
+        audience = prefs.getString("audience", "general");
+        theme = prefs.getString("theme", "");
+        LinearLayout ce = card(col, "٣. اختار النسخة والألوان");
+        TextView eh = text("كل نسخة تغيّر الشريط العلوي والمربعات حسب صاحبها. تقدر تغيّرها بعدين من إعدادات التلفزيون.", 13, false);
+        eh.setAlpha(0.8f);
+        ce.addView(eh);
+        for (int i = 0; i < AUDIENCES.length; i += 2) {
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            for (int k = i; k < i + 2 && k < AUDIENCES.length; k++) {
+                View v = audienceTile(AUDIENCES[k]);
+                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -1, 1);
+                if (k == i) l.setMarginEnd(dp(8));
+                r.addView(v, l);
+            }
+            ce.addView(r, lp(dp(8)));
+        }
+        TextView th = text("الألوان (زجاجي)", 15, true);
+        th.setTextColor(GOLD);
+        th.setPadding(0, dp(14), 0, dp(2));
+        ce.addView(th);
+        for (int i = 0; i < THEMES.length; i += 3) {
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            for (int k = i; k < i + 3; k++) {
+                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, dp(76), 1);
+                if (k < i + 2) l.setMarginEnd(dp(8));
+                r.addView(k < THEMES.length ? themeTile(THEMES[k]) : new View(this), l);
+            }
+            ce.addView(r, lp(dp(8)));
+        }
+        refreshChoices();
+        btnApply = button("طبّق النسخة والألوان فقط (الواجهة مثبّتة)", false);
+        btnApply.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { run(Action.APPLY); } });
+        ce.addView(btnApply, lp(dp(12)));
+
+        // 4 — actions
+        LinearLayout c3 = card(col, "٤. ثبّت");
         disableStock = new CheckBox(this);
         disableStock.setText("إذا الجهاز يرجع للواجهة القديمة بنفسه (مثل Google TV): عطّل الواجهة الأصلية مؤقتاً. ترجع بزر الاسترجاع.");
         disableStock.setTextColor(TEXT);
@@ -228,6 +296,75 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ views
 
+    // ------------------------------------------------------------------ edition / colour pickers
+
+    private View audienceTile(final String[] a) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(dp(12), dp(10), dp(12), dp(10));
+        TextView name = text(a[1] + "  " + a[2], 16, true);
+        TextView sub = text(a[3], 12, false);
+        sub.setAlpha(0.8f);
+        sub.setPadding(0, dp(4), 0, 0);
+        t.addView(name);
+        t.addView(sub);
+        t.setClickable(true);
+        t.setFocusable(true);
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { audience = a[0]; chosen = true; prefs.edit().putString("audience", audience).apply(); refreshChoices(); }
+        });
+        audienceViews.add(new View[]{t, null});
+        t.setTag(a[0]);
+        return t;
+    }
+
+    private View themeTile(final String[] th) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(6), dp(6), dp(6), dp(6));
+        View sw = new View(this);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.parseColor(th[2]), Color.parseColor(th[3])});
+        g.setCornerRadius(dp(10));
+        g.setStroke(dp(3), Color.parseColor(th[4]));
+        sw.setBackground(g);
+        t.addView(sw, new LinearLayout.LayoutParams(-1, dp(30)));
+        TextView n = text(th[1], 11, true);
+        n.setGravity(Gravity.CENTER);
+        n.setPadding(0, dp(4), 0, 0);
+        n.setSingleLine(true);
+        t.addView(n);
+        t.setClickable(true);
+        t.setFocusable(true);
+        t.setTag(th[0]);
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { theme = th[0]; chosen = true; prefs.edit().putString("theme", theme).apply(); refreshChoices(); }
+        });
+        themeViews.add(new View[]{t, null});
+        return t;
+    }
+
+    private void refreshChoices() {
+        for (View[] v : audienceViews) v[0].setBackground(choiceBg(audience.equals(v[0].getTag())));
+        for (View[] v : themeViews) v[0].setBackground(choiceBg(theme.equals(v[0].getTag())));
+    }
+
+    private GradientDrawable choiceBg(boolean on) {
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(14));
+        g.setColor(on ? 0x33C9A84C : 0x14FFFFFF);
+        g.setStroke(dp(on ? 2 : 1), on ? GOLD : GOLD_SOFT);
+        return g;
+    }
+
+    /** Only fixed ids from the lists above go into this JSON. */
+    private String choiceJson() {
+        StringBuilder b = new StringBuilder("{\"applyAudience\":\"").append(audience).append('"');
+        if (!theme.isEmpty()) b.append(",\"theme\":\"").append(theme).append('"');
+        return b.append('}').toString();
+    }
+
     private TextView text(String s, float sp, boolean bold) {
         TextView v = new TextView(this);
         v.setText(s);
@@ -299,7 +436,7 @@ public class MainActivity extends Activity {
     private void setBusy(final boolean b) {
         busy = b;
         ui.post(new Runnable() { @Override public void run() {
-            for (Button x : new Button[]{btnInstall, btnRestore, btnRemove, btnScan}) {
+            for (Button x : new Button[]{btnInstall, btnRestore, btnRemove, btnScan, btnApply}) {
                 x.setEnabled(!b);
                 x.setAlpha(b ? 0.5f : 1f);
             }
@@ -358,7 +495,7 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ install / restore
 
-    enum Action { INSTALL, RESTORE, REMOVE }
+    enum Action { INSTALL, RESTORE, REMOVE, APPLY }
 
     private void run(final Action action) {
         if (busy) return;
@@ -425,9 +562,18 @@ public class MainActivity extends Activity {
                             try { in.close(); } catch (Exception ignored) { }
                             if (fd != null) try { fd.close(); } catch (Exception ignored) { }
                         }
+                        if (chosen || !prefs.getBoolean("sent_" + ip, false)) {
+                            setStatus("نطبّق النسخة والألوان…");
+                            if (tv.applyConfig(choiceJson())) prefs.edit().putBoolean("sent_" + ip, true).apply();
+                        }
                         setStatus("نخليها الواجهة الرئيسية…");
                         boolean home = tv.setAsHome(disable);
                         setStatus(home ? "خلصنا ✓ شوف التلفزيون" : "انثبتت، بس اختارها يدوياً من زر Home");
+                    } else if (action == Action.APPLY) {
+                        if (!tv.installed()) { setStatus("IBRA TV HOME مو مثبّتة على هذا التلفزيون. اضغط «ثبّت» أول."); return; }
+                        setStatus("نطبّق النسخة والألوان…");
+                        boolean ok = tv.applyConfig(choiceJson());
+                        setStatus(ok ? "تم ✓ شوف التلفزيون" : "ما انطبقت، حدّث الواجهة من زر «ثبّت»");
                     } else {
                         setStatus("نرجّع الواجهة الأصلية…");
                         boolean ok = tv.restore(action == Action.REMOVE);

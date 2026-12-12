@@ -65,7 +65,7 @@ public final class PrayerAlarm extends BroadcastReceiver {
                     if (shown < started) {
                         Config cfg = Config.load(c);
                         tone(c);
-                        Toast.makeText(c, (cfg.arabic() ? "حان موعد صلاة " : "Time for ") + Prayer.name(index, cfg.arabic(), cfg.prayerCombined),
+                        Toast.makeText(c, (cfg.arabic() ? "حان موعد صلاة " : "Time for ") + Prayer.name(index, cfg.arabic(), cfg.prayerCombined, cfg.shiaSchool()),
                                 Toast.LENGTH_LONG).show();
                     }
                 } catch (Exception ignored) {

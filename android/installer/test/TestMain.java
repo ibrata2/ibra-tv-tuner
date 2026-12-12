@@ -12,6 +12,7 @@ public class TestMain {
       TvInstaller tv=new TvInstaller(c,"127.0.0.1",st,lg); tv.probe();
       System.out.println("== "+step);
       if(step.startsWith("install")){ boolean ok=tv.install(new FileInputStream(apk),apk.length(),null); System.out.println("install="+ok+" home="+tv.setAsHome(step.endsWith("+disable"))); }
+      else if(step.equals("apply")) System.out.println("apply="+tv.applyConfig("{\"applyAudience\":\"shia\",\"theme\":\"night_red\"}"));
       else System.out.println("restore="+tv.restore(step.equals("remove")));
       c.close();
     }

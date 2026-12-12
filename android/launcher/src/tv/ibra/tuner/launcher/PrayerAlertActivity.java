@@ -46,7 +46,7 @@ public class PrayerAlertActivity extends Activity {
         box.setPadding(Ui.u(this, 70), Ui.u(this, 50), Ui.u(this, 70), Ui.u(this, 50));
         box.setBackground(Dlg.panelBg(this, cfg));
         box.addView(Ui.icon(this, "i_mosque", Ui.accent(cfg), 150));
-        TextView t = Ui.tv(this, cfg, (ar ? "حان الآن موعد صلاة " : "It is time for ") + Prayer.name(index, ar, cfg.prayerCombined), 54, true);
+        TextView t = Ui.tv(this, cfg, (ar ? "حان الآن موعد صلاة " : "It is time for ") + Prayer.name(index, ar, cfg.prayerCombined, cfg.shiaSchool()), 54, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, Ui.u(this, 26), 0, Ui.u(this, 10));
         box.addView(t);

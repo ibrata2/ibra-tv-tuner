@@ -17,8 +17,8 @@ run() { # port conns steps [stubborn]
 }
 check() { grep -q "$1" "$W/out.log" "$W/srv.log" || { echo "FAILED: expected '$1'"; exit 1; }; }
 
-run 25555 3 install,restore,remove
-check "install=true home=true"; check "restore=true"; check "'prompts': 1}"; check "'installed': False"
+run 25555 4 install,apply,restore,remove
+check "install=true home=true"; check "apply=true"; check "eyJhcHBseUF1ZGllbmNlIjoic2hpYSIsInRoZW1lIjoibmlnaHRfcmVkIn0="; check "restore=true"; check "'prompts': 1}"; check "'installed': False"
 run 25556 2 install+disable,remove stubborn
 check "install=true home=true"; check "'disabled': set()"
 run 25557 1 install stubborn

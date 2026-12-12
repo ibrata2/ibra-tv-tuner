@@ -6,10 +6,14 @@ import java.util.TimeZone;
 /**
  * Offline prayer times. Port of PrayTimes.org v2.3 by Hamid Zarrabi-Zadeh — GNU LGPL v3.0, http://praytimes.org
  * (this file stays under LGPL-3.0 with that credit).
- * Methods are the two Ja'fari (Shia Ithna-Ashari) references used in Iraq and Iran:
- *   JAFARI  - Leva Institute, Qum: Fajr 16°, Maghrib 4°, Isha 14°, midnight = sunset→fajr
- *   TEHRAN  - Institute of Geophysics, Tehran: Fajr 17.7°, Maghrib 4.5°, Isha 14°, midnight = sunset→fajr
- * Asr uses the standard shadow factor (1). Maghrib is NOT sunset: it is when the sun is 4° below the horizon.
+ * Ja'fari (Shia Ithna-Ashari) methods used in Iraq and Iran — Maghrib is NOT sunset (sun 4° below), midnight = sunset→fajr:
+ *   JAFARI  - Leva Institute, Qum: Fajr 16°, Maghrib 4°, Isha 14°
+ *   TEHRAN  - Institute of Geophysics, Tehran: Fajr 17.7°, Maghrib 4.5°, Isha 14°
+ * Sunni methods (PrayTimes.org definitions) — Maghrib = sunset, midnight = sunset→sunrise:
+ *   MWL       - Muslim World League: Fajr 18°, Isha 17°
+ *   EGYPT     - Egyptian General Authority of Survey: Fajr 19.5°, Isha 17.5°
+ *   UMMALQURA - Umm al-Qura, Makkah: Fajr 18.5°, Isha 90 minutes after Maghrib
+ * Asr: shadow factor 1 (Shafi'i, Maliki, Hanbali, Ja'fari) or 2 (Hanafi) — {@link #asrFactor}.
  * No Android imports, so it is unit-tested on a desktop JVM.
  */
 public final class Prayer {
@@ -17,12 +21,23 @@ public final class Prayer {
     public static final int FAJR = 0, SUNRISE = 1, DHUHR = 2, ASR = 3, SUNSET = 4, MAGHRIB = 5, ISHA = 6, MIDNIGHT = 7;
     public static final int COUNT = 8;
 
-    public static final int JAFARI = 0, TEHRAN = 1;
+    public static final int JAFARI = 0, TEHRAN = 1, MWL = 2, EGYPT = 3, UMMALQURA = 4;
+    public static final int METHODS = 5;
     static final double[][] PARAMS = {
-            // fajr angle, maghrib angle, isha angle
+            // fajr angle, maghrib angle (0 = sunset), isha angle (negative = minutes after maghrib)
             {16, 4, 14},
             {17.7, 4.5, 14},
+            {18, 0, 17},
+            {19.5, 0, 17.5},
+            {18.5, 0, -90},
     };
+
+    public static boolean shia(int method) { return method == JAFARI || method == TEHRAN; }
+
+    public static int validMethod(int m) { return m >= 0 && m < METHODS ? m : JAFARI; }
+
+    /** Asr shadow factor: 1 = standard (Shafi'i, Maliki, Hanbali, Ja'fari), 2 = Hanafi. Set from the config before computing. */
+    public static volatile int asrFactor = 1;
 
     public static String[] NAMES_AR = {"الفجر", "الشروق", "الظهر", "العصر", "الغروب", "المغرب", "العشاء", "منتصف الليل"};
     public static String[] NAMES_EN = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Sunset", "Maghrib", "Isha", "Midnight"};
@@ -89,7 +104,8 @@ public final class Prayer {
      * if the high-latitude rule also cannot fill them, which does not happen at Iraqi latitudes.
      */
     public static double[] compute(int year, int month, int day, double lat, double lng, double tzHours, int method) {
-        double[] p = PARAMS[method == TEHRAN ? TEHRAN : JAFARI];
+        method = validMethod(method);
+        double[] p = PARAMS[method];
         Prayer c = new Prayer(lat, lng, julian(year, month, day) - lng / (15 * 24.0));
         double rise = 0.833;   // elevation 0
 
@@ -99,10 +115,10 @@ public final class Prayer {
         double fajr = c.sunAngleTime(p[0], t[0], true);
         double sunrise = c.sunAngleTime(rise, t[1], true);
         double dhuhr = c.midDay(t[2]);
-        double asr = c.asrTime(1, t[3]);
+        double asr = c.asrTime(asrFactor == 2 ? 2 : 1, t[3]);
         double sunset = c.sunAngleTime(rise, t[4], false);
-        double maghrib = c.sunAngleTime(p[1], t[5], false);
-        double isha = c.sunAngleTime(p[2], t[6], false);
+        double maghrib = p[1] == 0 ? sunset : c.sunAngleTime(p[1], t[5], false);
+        double isha = p[2] < 0 ? maghrib + (-p[2]) / 60.0 : c.sunAngleTime(p[2], t[6], false);
 
         double[] r = {fajr, sunrise, dhuhr, asr, sunset, maghrib, isha, 0};
         double shift = tzHours - lng / 15;
@@ -111,11 +127,11 @@ public final class Prayer {
         // high latitudes: NightMiddle
         double night = timeDiff(r[SUNSET], r[SUNRISE]);
         r[FAJR] = adjustHL(r[FAJR], r[SUNRISE], night, true);
-        r[ISHA] = adjustHL(r[ISHA], r[SUNSET], night, false);
-        r[MAGHRIB] = adjustHL(r[MAGHRIB], r[SUNSET], night, false);
+        if (p[2] >= 0) r[ISHA] = adjustHL(r[ISHA], r[SUNSET], night, false);
+        if (p[1] > 0) r[MAGHRIB] = adjustHL(r[MAGHRIB], r[SUNSET], night, false);
 
-        // Ja'fari midnight: half way between sunset and fajr
-        r[MIDNIGHT] = r[SUNSET] + timeDiff(r[SUNSET], r[FAJR]) / 2;
+        // Ja'fari midnight: half way between sunset and fajr; Sunni (standard): between sunset and sunrise
+        r[MIDNIGHT] = shia(method) ? r[SUNSET] + timeDiff(r[SUNSET], r[FAJR]) / 2 : r[SUNSET] + night / 2;
         return r;
     }
 
@@ -195,6 +211,12 @@ public final class Prayer {
         return null;
     }
 
+    /** Name as each school says it: Shia "الصبح", Sunni "الفجر"; combined Shia display "الظهرين / العشاءين". */
+    public static String name(int index, boolean ar, boolean combined, boolean shia) {
+        if (ar && index == FAJR) return shia ? "الصبح" : "الفجر";
+        return name(index, ar, combined);
+    }
+
     public static String name(int index, boolean ar, boolean combined) {
         if (combined && ar) {
             if (index == DHUHR) return "الظهرين";
@@ -263,6 +285,59 @@ public final class Prayer {
         int[] h = hijri(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH), offsetDays);
         return ar ? h[2] + " " + HIJRI_AR[h[1] - 1] + " " + h[0] + " هـ"
                   : h[2] + " " + HIJRI_EN[h[1] - 1] + " " + h[0] + " AH";
+    }
+
+    // ------------------------------------------------------------------ religious occasions
+
+    /** {hijri month, day, who (0 both, 1 Shia, 2 Sunni), Arabic name, English name} */
+    static final Object[][] OCCASIONS = {
+            {1, 1, 0, "رأس السنة الهجرية", "Islamic New Year"},
+            {1, 10, 1, "ذكرى عاشوراء", "Ashura"},
+            {1, 10, 2, "يوم عاشوراء", "Day of Ashura"},
+            {2, 20, 1, "زيارة الأربعين", "Arbaeen"},
+            {2, 28, 1, "ذكرى وفاة الرسول ﷺ", "Passing of the Prophet ﷺ"},
+            {3, 12, 2, "المولد النبوي الشريف", "Mawlid an-Nabi"},
+            {3, 17, 1, "المولد النبوي الشريف", "Mawlid an-Nabi"},
+            {7, 13, 1, "ولادة الإمام علي (ع)", "Birth of Imam Ali"},
+            {7, 27, 1, "المبعث النبوي الشريف", "Mab'ath"},
+            {7, 27, 2, "الإسراء والمعراج", "Isra and Mi'raj"},
+            {8, 3, 1, "ولادة الإمام الحسين (ع)", "Birth of Imam Hussain"},
+            {8, 15, 1, "ولادة الإمام المهدي (عج)", "Birth of Imam al-Mahdi"},
+            {8, 15, 2, "ليلة النصف من شعبان", "Mid-Sha'ban"},
+            {9, 1, 0, "أول أيام شهر رمضان", "First day of Ramadan"},
+            {9, 21, 1, "ذكرى استشهاد الإمام علي (ع)", "Martyrdom of Imam Ali"},
+            {9, 23, 1, "ليلة القدر", "Laylat al-Qadr"},
+            {9, 27, 2, "ليلة القدر", "Laylat al-Qadr"},
+            {10, 1, 0, "عيد الفطر المبارك", "Eid al-Fitr"},
+            {12, 9, 0, "يوم عرفة", "Day of Arafah"},
+            {12, 10, 0, "عيد الأضحى المبارك", "Eid al-Adha"},
+            {12, 18, 1, "عيد الغدير الأغر", "Eid al-Ghadir"},
+    };
+
+    public static final class Occasion {
+        public String name;
+        public int inDays;   // 0 = today
+    }
+
+    /** The next occasion for this school within the coming year, by the (offset-corrected) Umm al-Qura calendar. */
+    public static Occasion upcoming(Calendar today, int offsetDays, boolean shia, boolean ar) {
+        Calendar d = (Calendar) today.clone();
+        for (int i = 0; i < 360; i++) {
+            int[] h;
+            try { h = hijri(d.get(Calendar.YEAR), d.get(Calendar.MONTH) + 1, d.get(Calendar.DAY_OF_MONTH), offsetDays); }
+            catch (Exception e) { return null; }
+            for (Object[] o : OCCASIONS) {
+                int who = (Integer) o[2];
+                if ((Integer) o[0] == h[1] && (Integer) o[1] == h[2] && (who == 0 || who == (shia ? 1 : 2))) {
+                    Occasion r = new Occasion();
+                    r.name = (String) (ar ? o[3] : o[4]);
+                    r.inDays = i;
+                    return r;
+                }
+            }
+            d.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return null;
     }
 
     static final String[] MONTHS_IQ = {"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب",
