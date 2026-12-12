@@ -126,6 +126,17 @@ jobs:
         with:
           name: checks
           path: checks/
+      - name: Publish PC screenshots to branch "screenshots-win"
+        shell: bash
+        continue-on-error: true
+        run: |
+          cd checks
+          git init -q
+          git checkout -q -b screenshots-win
+          echo "Commit: ${GITHUB_SHA}" > README.md
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "PC screenshots for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots-win
 
   release:
     needs: windows
