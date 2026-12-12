@@ -492,7 +492,10 @@ public final class Content {
         JSONArray g = show.optJSONArray("genres");
         boolean children = false;
         for (int i = 0; g != null && i < g.length(); i++) if ("Children".equals(g.optString(i))) children = true;
-        if (children || ("Animation".equals(type) && g != null && g.toString().contains("Family"))) return "kids";
+        if (children || ("Animation".equals(type) && g != null && g.toString().contains("Family"))) {
+            // only shows a child here can follow: Arabic or English (others come back in languages they do not speak)
+            return lang.isEmpty() || "Arabic".equals(lang) || "English".equals(lang) ? "kids" : null;
+        }
         if (PROGRAMME_TYPES.contains(type)) return null;   // talk shows, news… are not series
         if ("Turkish".equals(lang) || ("TR".equals(cc) && !"Arabic".equals(lang))) return "turkish";
         if ("Arabic".equals(lang) || (!cc.isEmpty() && ARAB.contains(cc) && (lang.isEmpty() || "Arabic".equals(lang)))) {

@@ -160,7 +160,7 @@ public final class Config {
             if (sh) asrHanafi = false;
             showPrayer = true;
             setOrder(cardsOrder, "prayer", "content", "weather");
-            cats = Arrays.asList("arabic", "series", "tv", "football", "favorites", "continue");
+            cats = Arrays.asList("series", "arabic", "egyptian", "tv", "football", "favorites", "continue");
             preset = sh ? "red_night" : "faith";
         } else if ("sports".equals(a)) {
             setOrder(cardsOrder, "content", "weather", "prayer");

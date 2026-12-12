@@ -82,6 +82,13 @@ public final class Ui {
     public static int muted(Config cfg) { return alpha(cfg.palette()[3], 0.68f); }
     public static int accent(Config cfg) { return cfg.palette()[2]; }
 
+    /** Text/icon colour on an accent-filled shape: white, or near-black when the accent itself is light (white, yellow). */
+    public static int onAccent(Config cfg) {
+        int c = accent(cfg);
+        double lum = (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0;
+        return lum > 0.62 ? mix(cfg.palette()[1], Color.BLACK, 0.55f) : Color.WHITE;
+    }
+
     // ------------------------------------------------------------------ style (set once per screen build)
 
     /** Corner multiplier from the chosen shape: round 1, soft .5, sharp .12, pill = capsule. */

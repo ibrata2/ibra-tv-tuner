@@ -79,6 +79,9 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
     // audience strip + kids character
     private Spot spot;
     private Mascot mascot;
+    /** True when the top strip is shown: the cards are shorter, so they use tighter sizes. */
+    private boolean compact;
+    private float k(float normal, float tight) { return compact ? tight : normal; }
 
     /** The system gives focus to the first focusable view (the Wi-Fi icon) when the window gains focus; take it back. */
     @Override
@@ -292,7 +295,8 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
 
         main.addView(topBar());
         spot = null;
-        if (cfg.showSpot && !cinema) {
+        compact = cfg.showSpot && !cinema;
+        if (compact) {
             spot = new Spot(this, cfg, spotHost);
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, u(112));
             sl.bottomMargin = u(16);
@@ -390,7 +394,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             LinearLayout btns = new LinearLayout(this);
             btns.setOrientation(LinearLayout.HORIZONTAL);
             btns.setClipChildren(false);
-            LinearLayout play = Ui.iconText(this, cfg, "i_play", s("عرض الآن", "Watch now"), 25, 32, Color.WHITE);
+            LinearLayout play = Ui.iconText(this, cfg, "i_play", s("عرض الآن", "Watch now"), 25, 32, Ui.onAccent(cfg));
             play.setTag("hero");
             play.setPadding(u(30), u(12), u(34), u(12));
             GradientDrawable pg = Ui.pill(this, Ui.accent(cfg), 0, 30);
@@ -638,7 +642,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             boolean home = "side:home".equals(it[0]);
             GradientDrawable g = Ui.pill(this, home ? Ui.accent(cfg) : Ui.glassFill(cfg), home ? 0 : Ui.glassStroke(cfg), 24);
             b.setBackground(g);
-            ImageView iv = Ui.icon(this, it[1], home ? Color.WHITE : Ui.text(cfg), 40);
+            ImageView iv = Ui.icon(this, it[1], home ? Ui.onAccent(cfg) : Ui.text(cfg), 40);
             b.addView(iv, new FrameLayout.LayoutParams(u(40), u(40), Gravity.CENTER));
             Ui.focusable(this, cfg, b, g, 1.12f, null);
             b.setOnClickListener(new View.OnClickListener() {
@@ -678,7 +682,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         bar.setClipChildren(false);
         FrameLayout logo = new FrameLayout(this);
         logo.setBackground(Ui.pill(this, Ui.accent(cfg), 0, 16));
-        logo.addView(Ui.icon(this, "i_tv", Color.WHITE, 34), new FrameLayout.LayoutParams(u(34), u(34), Gravity.CENTER));
+        logo.addView(Ui.icon(this, "i_tv", Ui.onAccent(cfg), 34), new FrameLayout.LayoutParams(u(34), u(34), Gravity.CENTER));
         bar.addView(logo, new LinearLayout.LayoutParams(u(58), u(58)));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
@@ -781,11 +785,11 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             @Override public void onClick(View v) { weatherDialog(); }
         });
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.setPadding(u(26), u(30), u(26), u(26));
+        c.setPadding(u(26), u(k(30, 16)), u(26), u(k(26, 14)));
         clockV = dateV = hijriV = tempV = condV = null;
         wIconV = null;
         if (cfg.showClock) {
-            clockV = Ui.tv(this, cfg, "", 124, true);
+            clockV = Ui.tv(this, cfg, "", k(124, 96), true);
             clockV.setGravity(Gravity.CENTER);
             clockV.setTextDirection(View.TEXT_DIRECTION_LTR);
             c.addView(clockV);
@@ -803,8 +807,8 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             View div = new View(this);
             div.setBackgroundColor(Ui.alpha(Ui.text(cfg), 0.16f));
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, Math.max(1, u(2)));
-            dl.topMargin = u(22);
-            dl.bottomMargin = u(18);
+            dl.topMargin = u(k(22, 12));
+            dl.bottomMargin = u(k(18, 10));
             c.addView(div, dl);
         }
         if (cfg.showWeather) {
@@ -813,19 +817,19 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             row.setGravity(Gravity.CENTER);
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
-            tempV = Ui.tv(this, cfg, "--°", 66, true);
+            tempV = Ui.tv(this, cfg, "--°", k(66, 54), true);
             tempV.setTextDirection(View.TEXT_DIRECTION_LTR);
             col.addView(tempV);
             condV = Ui.tv(this, cfg, "", 24, false);
             col.addView(condV);
             row.addView(col);
-            wIconV = Ui.icon(this, "w_cloud_sun", 0, 104);
-            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(u(104), u(104));
+            wIconV = Ui.icon(this, "w_cloud_sun", 0, k(104, 78));
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(u(k(104, 78)), u(k(104, 78)));
             il.setMarginStart(u(22));
             row.addView(wIconV, il);
             c.addView(row);
             LinearLayout city = Ui.iconText(this, cfg, "i_pin", cfg.city, 23, 26, Ui.muted(cfg));
-            city.setPadding(0, u(12), 0, 0);
+            city.setPadding(0, u(k(12, 6)), 0, 0);
             c.addView(city);
         }
         return c;
@@ -893,19 +897,19 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         LinearLayout c = card("card:prayer", 1.03f, new View.OnClickListener() {
             @Override public void onClick(View v) { prayerDialog(); }
         });
-        c.setPadding(u(26), u(24), u(26), u(18));
+        c.setPadding(u(26), u(k(24, 16)), u(26), u(k(18, 10)));
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(Ui.tv(this, cfg, s("مواقيت الصلاة", "Prayer times"), 31, true));
+        titles.addView(Ui.tv(this, cfg, s("مواقيت الصلاة", "Prayer times"), k(31, 27), true));
         TextView m = Ui.tv(this, cfg, methodShort() + " · " + cfg.city, 20, false);
         m.setTextColor(Ui.muted(cfg));
         m.setPadding(0, u(4), 0, 0);
         titles.addView(m);
         head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
-        head.addView(Ui.icon(this, "i_mosque", Ui.accent(cfg), 58));
+        head.addView(Ui.icon(this, "i_mosque", Ui.accent(cfg), k(58, 44)));
         c.addView(head);
 
         LinearLayout next = new LinearLayout(this);
@@ -923,12 +927,14 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         nextTimeV.setTextDirection(View.TEXT_DIRECTION_LTR);
         next.addView(nextTimeV);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2);
-        nl.topMargin = u(16);
-        c.addView(next, nl);
+        nl.topMargin = u(k(16, 10));
         nextLeftV = Ui.tv(this, cfg, "", 20, false);
         nextLeftV.setTextColor(Ui.muted(cfg));
-        nextLeftV.setPadding(u(6), u(6), u(6), u(6));
-        c.addView(nextLeftV);
+        nextLeftV.setPadding(u(6), u(k(6, 3)), u(6), u(k(6, 3)));
+        // the countdown strip above already says what comes next
+        boolean dup = spot != null && spot.ticksEverySecond();
+        if (!dup) { c.addView(next, nl); c.addView(nextLeftV); }
+        else { View gap = new View(this); c.addView(gap, new LinearLayout.LayoutParams(1, u(10))); }
 
         prayerRows = new LinearLayout(this);
         prayerRows.setOrientation(LinearLayout.VERTICAL);
@@ -960,13 +966,13 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             LinearLayout r = new LinearLayout(this);
             r.setOrientation(LinearLayout.HORIZONTAL);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPadding(u(10), u(5), u(10), u(5));
+            r.setPadding(u(10), u(k(5, 2)), u(10), u(k(5, 2)));
             ImageView ck = Ui.icon(this, "i_check", Ui.muted(cfg), 22);
             ck.setAlpha(passed ? 1f : 0f);
             r.addView(ck, new LinearLayout.LayoutParams(u(22), u(22)));
-            TextView name = Ui.tv(this, cfg, Prayer.name(idx, ar, cfg.prayerCombined, cfg.shiaSchool()), 25, isNext);
+            TextView name = Ui.tv(this, cfg, Prayer.name(idx, ar, cfg.prayerCombined, cfg.shiaSchool()), k(25, 23), isNext);
             name.setPadding(u(12), 0, u(12), 0);
-            TextView time = Ui.tv(this, cfg, Prayer.hhmm(t[idx]), 25, isNext);
+            TextView time = Ui.tv(this, cfg, Prayer.hhmm(t[idx]), k(25, 23), isNext);
             time.setTextDirection(View.TEXT_DIRECTION_LTR);
             if (isNext) { name.setTextColor(Ui.accent(cfg)); time.setTextColor(Ui.accent(cfg)); }
             else if (passed) { name.setTextColor(Ui.muted(cfg)); time.setTextColor(Ui.muted(cfg)); }
@@ -1124,7 +1130,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
             t.setGravity(Gravity.CENTER);
             t.setTextColor(Ui.muted(cfg));
             empty.addView(t);
-            boolean needKey = ("movies".equals(cfg.contentCat) || "trending".equals(cfg.contentCat)) && cfg.tmdbKey.isEmpty();
+            boolean needKey = ("movies".equals(cfg.contentCat) || "trending".equals(cfg.contentCat) || Content.REGIONAL.contains(cfg.contentCat)) && cfg.tmdbKey.isEmpty();
             if (needKey) {
                 LinearLayout b = Ui.iconText(this, cfg, "i_settings", s("إعدادات المحتوى", "Content settings"), 22, 28, Ui.text(cfg));
                 b.setTag("content:settings");
@@ -1198,6 +1204,8 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         if ("football".equals(cat)) return s("ماكو مباريات اليوم، أو المعلومات بعدها تتحمّل.", "No matches today, or still loading.");
         if (("movies".equals(cat) || "trending".equals(cat)) && cfg.tmdbKey.isEmpty())
             return s("ما وصلت أفلام بعد.\nلعرض الأفلام والأكثر مشاهدة بالعربي ضيف مفتاح TMDB مرة وحدة.", "No movies yet.\nAdd a TMDB key once for movies and trending.");
+        if (Content.REGIONAL.contains(cat) && cfg.tmdbKey.isEmpty())
+            return s("المصدر المجاني ما بيه مسلسلات من هذا النوع اليوم.\nلقائمة كاملة بالعربي ضيف مفتاح TMDB مرة وحدة.", "The free source has none of these today.\nAdd a TMDB key once for a full list.");
         return s("المحتوى يتحمّل… تأكد من الإنترنت.", "Loading… check the internet.");
     }
 
@@ -1228,7 +1236,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         heroSub.setEllipsize(TextUtils.TruncateAt.END);
         heroSub.setPadding(0, u(4), 0, u(10));
         info.addView(heroSub);
-        LinearLayout play = Ui.iconText(this, cfg, "i_play", s("عرض الآن", "Watch now"), 22, 28, Color.WHITE);
+        LinearLayout play = Ui.iconText(this, cfg, "i_play", s("عرض الآن", "Watch now"), 22, 28, Ui.onAccent(cfg));
         play.setPadding(u(20), u(8), u(24), u(8));
         play.setBackground(Ui.pill(this, Ui.accent(cfg), 0, 26));
         info.addView(play, new LinearLayout.LayoutParams(-2, -2));
@@ -1286,7 +1294,7 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         f.addView(t, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         if (it.isNew) {
             TextView badge = Ui.tv(this, cfg, s("جديد", "NEW"), 16, true);
-            badge.setTextColor(Color.WHITE);
+            badge.setTextColor(Ui.onAccent(cfg));
             badge.setPadding(u(12), u(4), u(12), u(4));
             badge.setBackground(Ui.pill(this, Ui.accent(cfg), 0, 12));
             FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
