@@ -680,10 +680,10 @@ public class HomeActivity extends Activity implements SharedPreferences.OnShared
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setClipChildren(false);
-        FrameLayout logo = new FrameLayout(this);
-        logo.setBackground(Ui.pill(this, Ui.accent(cfg), 0, 16));
-        logo.addView(Ui.icon(this, "i_tv", Ui.onAccent(cfg), 34), new FrameLayout.LayoutParams(u(34), u(34), Gravity.CENTER));
-        bar.addView(logo, new LinearLayout.LayoutParams(u(58), u(58)));
+        android.widget.ImageView logo = new android.widget.ImageView(this);   // the app icon (red glass TV)
+        logo.setImageResource(R.mipmap.ic_launcher);
+        logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        bar.addView(logo, new LinearLayout.LayoutParams(u(64), u(64)));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(u(16), 0, u(16), 0);
