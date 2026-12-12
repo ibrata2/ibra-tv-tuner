@@ -1,0 +1,57 @@
+12-12 11:37:55.418  1034  1034 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():2045 
+12-12 11:37:55.418  1034  1034 I DeviceUnlockedTag: DeviceUnlockedTag.notifyDeviceLockStatusChanged():38 Notify device unlocked.
+12-12 11:37:57.428   471  2213 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=tv.ibra.tuner.launcher/.HomeActivity} from uid 10076
+12-12 11:37:57.432  5023  5025 I cmd     : oneway function results will be dropped but finished with status OK and parcel size 4
+12-12 11:37:57.478  1034  1034 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3466 
+12-12 11:37:57.478  1034  1034 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():2045 
+12-12 11:37:57.478  1034  1034 I DeviceUnlockedTag: DeviceUnlockedTag.notifyDeviceLockStatusChanged():38 Notify device unlocked.
+12-12 11:37:58.660   471  1122 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-12 11:38:00.480  5027  5027 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-12 11:38:00.481  5027  5027 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-12 11:38:00.481  5027  5027 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-12 11:38:00.481  5027  5027 I AndroidRuntime: Using default boot image
+12-12 11:38:00.481  5027  5027 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-12 11:38:00.481  5027  5027 I AndroidRuntime: Leaving lock profiling enabled
+12-12 11:38:00.481  5027  5027 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-12 11:38:00.476  5027  5027 W app_process: type=1400 audit(0.0:90): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=149 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-12 11:38:00.476  5027  5027 I chatty  : uid=2000(shell) app_process identical 2 lines
+12-12 11:38:00.476  5027  5027 W app_process: type=1400 audit(0.0:93): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=149 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-12 11:38:00.515  5027  5027 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-12 11:38:00.515  5027  5027 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-12 11:38:00.517  5027  5027 W app_process: Unexpected CPU variant for X86 using defaults: x86
+12-12 11:38:00.517  5027  5027 I app_process: The ClassLoaderContext is a special shared library.
+12-12 11:38:00.524  5027  5027 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-12 11:38:00.526  5027  5027 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-12 11:38:00.529  1034  1034 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3466 
+12-12 11:38:00.529  1034  1034 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():2045 
+12-12 11:38:00.529  1034  1034 I DeviceUnlockedTag: DeviceUnlockedTag.notifyDeviceLockStatusChanged():38 Notify device unlocked.
+12-12 11:38:00.535   471  3606 I system_server: oneway function results will be dropped but finished with status OK and parcel size 4
+--
+12-12 11:38:02.066  5042  5042 D AndroidRuntime: Shutting down VM
+12-12 11:38:02.195   471  3606 I system_server: oneway function results will be dropped but finished with status OK and parcel size 4
+12-12 11:38:03.523   471  3606 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=tv.ibra.tuner.launcher/.SettingsActivity} from uid 10076
+12-12 11:38:03.526   471  2440 W ActivityTaskManager: Tried to set launchTime (0) < mLastActivityLaunchTime (555888)
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526  5061  5063 I cmd     : oneway function results will be dropped but finished with status OK and parcel size 4
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.526   471  2440 W InputReader: Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-12 11:38:03.575   283   293 D goldfish-address-space: claimShared: Ask to claim region [0x3fb75f000 0x3fbf48000]
+--
+12-12 11:38:09.826  5070  5070 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<

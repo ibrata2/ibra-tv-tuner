@@ -1,0 +1,40 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 610456 Realtime: 610456
+
+** MEMINFO in pid 2272 [tv.ibra.tuner.launcher] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    62839    62796        0        0    64584    89956    58032    20341
+  Dalvik Heap     9094     8992        0        0    12996     9772     4886     4886
+ Dalvik Other     1032      500        0        0     2152                           
+        Stack      568      568        0        0      576                           
+       Ashmem        2        0        0        0       16                           
+    Other dev       16        0       16        0      180                           
+     .so mmap     3030      192       76        1    34360                           
+    .jar mmap     1672        0      352        0    24564                           
+    .apk mmap      882        0      124        0    24080                           
+    .ttf mmap      822        0      616        0     1084                           
+    .dex mmap      278      276        0        0      344                           
+    .oat mmap      988        0       56        0    15472                           
+    .art mmap     1414     1032        0        0    14616                           
+   Other mmap      138       36       56        0     1528                           
+      Unknown      327      320        0        0      632                           
+        TOTAL    83103    74712     1296        1    83103    99728    62918    25227
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    10024                          27612
+         Native Heap:    62796                          64584
+                Code:     1704                         101036
+               Stack:      568                            576
+            Graphics:        0                              0
+       Private Other:      916
+              System:     7095
+             Unknown:                                    3376
+ 
+           TOTAL PSS:    83103            TOTAL RSS:   197184       TOTAL SWAP PSS:        1
+ 
+ Objects
+               Views:      261         ViewRootImpl:        2

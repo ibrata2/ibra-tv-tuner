@@ -1,0 +1,2 @@
+12-12 11:29:19.892  2272  2860 W IBRA    : jikan seasons/now: java.net.ConnectException: Failed to connect to api.jikan.moe/2a01:4f9:c010:b863::1:443
+12-12 11:29:29.403  2272  2860 W IBRA    : jikan failed, trying AniList: java.net.ConnectException: Failed to connect to api.jikan.moe/2a01:4f9:c010:b863::1:443
